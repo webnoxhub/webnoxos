@@ -118,3 +118,11 @@
 .pl-people label { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border: 1px solid var(--line); border-radius: 20px; font-size: 12.5px; cursor: pointer; }
 .pl-people label:has(input:checked) { background: var(--accent-bg); border-color: var(--accent-soft); }
 .pl-people input { display: none; }
+.tc-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---- Dashboard widget ---- */
+.tw-row { display: flex; align-items: center; gap: 10px; }
+.tw-row .day { flex: none; width: 74px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.tw-row .day.today { color: var(--accent-ink); }
+.tw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--accent)); flex: none; }
+.tw-kind { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }

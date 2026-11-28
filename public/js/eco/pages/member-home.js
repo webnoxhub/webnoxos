@@ -7,6 +7,7 @@ import { todayStr, fmtLongDay, fmtDuration, fmtClock, fmtTime, greeting, dueLabe
 import { ribbon, ribbonAxis, ribbonLegend, statsStrip, logItem } from '../components.js';
 import { liveAttrs, runningTimer, startTimer, pauseTimer, stopTimer, onTimerChange, timerStateFor } from '../timer.js';
 import { openTaskDrawer } from '../task-drawer.js';
+import { mountTodoWidget } from '../todo-widget.js';
 
 const PRIO = { urgent: 0, high: 1, medium: 2, low: 3 };
 
@@ -16,6 +17,7 @@ export async function render({ el }) {
       <div><h1>${esc(greeting())}, ${esc(state.profile.first_name || 'there')}</h1><p>${esc(fmtLongDay(todayStr()))}</p></div>
       <div class="actions"><a class="btn" href="#/my-tasks">${icon('tasks', 15)}My tasks</a></div>
     </div>
+    <div id="todo-widget"></div>
     <div id="home">${loadingBlock(6)}</div>`;
   const box = el.querySelector('#home');
 
@@ -106,7 +108,8 @@ export async function render({ el }) {
   ];
   const safe = () => load().catch((e) => { box.innerHTML = `<div class="form-error">${esc(e.message)}</div>`; });
   await safe();
+  const stopTodo = await mountTodoWidget(el.querySelector('#todo-widget')).catch(() => null);
   const poll = setInterval(safe, 60_000);
   window.addEventListener('ehos:data-changed', safe);
-  return () => { offs.forEach((x) => x()); clearInterval(poll); window.removeEventListener('ehos:data-changed', safe); };
+  return () => { stopTodo?.(); offs.forEach((x) => x()); clearInterval(poll); window.removeEventListener('ehos:data-changed', safe); };
 }

@@ -2,7 +2,7 @@
 import { supabase } from './supabase.js';
 import { q } from './data.js';
 import { esc, icon, confirmDialog, openModal, toast, emptyState, loadingBlock } from './ui.js';
-import { dueLabel, dueState } from './time.js';
+import { dueLabel, dueState, todayStr, addDays, fmtDateShort } from './time.js';
 import { colorOf, colorPicker, bindColors, askText, av, me, canRemove, posBetween, watch, allPeople } from './todo-data.js';
 import { openCard } from './todo-card.js';
 
@@ -12,7 +12,7 @@ const byPos = (a, b) => (a.pos - b.pos) || (a.id - b.id);
 export async function renderBoards(el) {
   let boards = []; let boardId = null; let lists = []; let cards = [];
   let assigned = new Map(); let stats = new Map();
-  const f = { q: '', who: '', hideDone: false };
+  const f = { q: '', who: '', due: '', hideDone: false };
   let dragging = null; let stopWatch = null; let dead = false;
 
   el.innerHTML = `<div id="tb-top"></div><div id="tb-body">${loadingBlock(4)}</div>`;
@@ -72,11 +72,14 @@ export async function renderBoards(el) {
       <select class="select" id="tb-board" style="width:auto;max-width:240px" aria-label="Board">${boards.map((x) => `<option value="${x.id}" ${x.id === boardId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       <button class="btn btn-sm" id="tb-new">${icon('plus', 13)}New board</button>
       <button class="btn btn-sm btn-ghost" id="tb-edit">${icon('settings', 13)}Edit board</button>
+      <button class="btn btn-sm btn-ghost" id="tb-arch">${icon('folder', 13)}Archived</button>
       <span class="grow"></span>
       <div class="search" style="min-width:180px">${icon('search', 15)}<input class="input" id="tb-q" placeholder="Search cards" aria-label="Search cards" value="${esc(f.q)}"></div>
       <select class="select" id="tb-who" style="width:auto" aria-label="Assigned to">
         <option value="">Everyone</option><option value="me" ${f.who === 'me' ? 'selected' : ''}>Assigned to me</option><option value="none" ${f.who === 'none' ? 'selected' : ''}>Unassigned</option>
         ${allPeople().map((p) => `<option value="${p.id}" ${f.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <select class="select" id="tb-due" style="width:auto" aria-label="Due date">
+        <option value="">Any due date</option><option value="over" ${f.due === 'over' ? 'selected' : ''}>Overdue</option><option value="week" ${f.due === 'week' ? 'selected' : ''}>Due in 7 days</option><option value="none" ${f.due === 'none' ? 'selected' : ''}>No due date</option></select>
       <label class="row small" style="gap:6px;cursor:pointer"><input type="checkbox" id="tb-hide" ${f.hideDone ? 'checked' : ''}>Hide done</label>
     </div>`;
     if (b) top.querySelector('#tb-board').style.borderLeft = `4px solid ${colorOf(b.color)}`;
@@ -85,6 +88,13 @@ export async function renderBoards(el) {
   const visible = (c) => {
     if (f.hideDone && c.done) return false;
     if (f.q && !(`${c.title} ${c.description || ''}`.toLowerCase().includes(f.q.toLowerCase()))) return false;
+    if (f.due === 'none') { if (c.due_date) return false; }
+    else if (f.due) {
+      const t = todayStr();
+      if (!c.due_date || c.done) return false;
+      if (f.due === 'over' && c.due_date >= t) return false;
+      if (f.due === 'week' && (c.due_date < t || c.due_date > addDays(t, 7))) return false;
+    }
     const a = assigned.get(c.id) || [];
     if (f.who === 'me') return a.includes(me());
     if (f.who === 'none') return !a.length;
@@ -133,6 +143,7 @@ export async function renderBoards(el) {
     const t = e.target;
     if (t.id === 'tb-board') { boardId = Number(t.value); try { localStorage.setItem(KEY, String(boardId)); } catch { /* ignore */ } await loadBoard(); drawTop(); draw(); }
     if (t.id === 'tb-who') { f.who = t.value; draw(); }
+    if (t.id === 'tb-due') { f.due = t.value; draw(); }
     if (t.id === 'tb-hide') { f.hideDone = t.checked; draw(); }
   });
   top.addEventListener('input', (e) => { if (e.target.id === 'tb-q') { f.q = e.target.value; draw(); } });
@@ -148,7 +159,34 @@ export async function renderBoards(el) {
       } catch (err) { toast(err.message, 'error'); }
     }
     if (e.target.closest('#tb-edit')) editBoard();
+    if (e.target.closest('#tb-arch')) openArchive();
   });
+
+  async function openArchive() {
+    let rows;
+    try { rows = await q(supabase.from('todo_cards').select('id, title, list_id, due_date, created_by, updated_at').eq('board_id', boardId).eq('archived', true).order('updated_at', { ascending: false })); }
+    catch (err) { toast(err.message, 'error'); return; }
+    const listName = (id) => lists.find((l) => l.id === id)?.name || 'a list';
+    const rowHTML = (r) => `<div class="tc-file" data-arch="${r.id}"><div class="grow"><b>${esc(r.title)}</b><small>in ${esc(listName(r.list_id))}${r.due_date ? ` · due ${esc(fmtDateShort(r.due_date))}` : ''}</small></div>
+      <button class="btn btn-sm" data-restore>Restore</button>${canRemove(r) ? `<button class="btn btn-ghost btn-icon btn-sm" data-del aria-label="Delete forever">${icon('trash', 13)}</button>` : ''}</div>`;
+    const m = openModal({ title: 'Archived cards', body: rows.length ? rows.map(rowHTML).join('') : '<p class="muted">Nothing archived on this board.</p>', foot: '<button class="btn" data-close2>Close</button>', onClose: () => reload() });
+    m.querySelector('[data-close2]').onclick = () => m.close();
+    m.addEventListener('click', async (e) => {
+      const row = e.target.closest('[data-arch]'); if (!row) return;
+      const id = Number(row.dataset.arch);
+      try {
+        if (e.target.closest('[data-restore]')) { await q(supabase.from('todo_cards').update({ archived: false }).eq('id', id)); row.remove(); toast('Card restored'); }
+        if (e.target.closest('[data-del]')) {
+          const ok = await confirmDialog({ title: 'Delete this card forever?', confirm: 'Delete', danger: true });
+          if (!ok) return;
+          const paths = (await q(supabase.from('todo_files').select('storage_path').eq('card_id', id))).map((r) => r.storage_path);
+          await q(supabase.from('todo_cards').delete().eq('id', id));
+          if (paths.length) await supabase.storage.from('todo-files').remove(paths);
+          row.remove();
+        }
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  }
 
   function editBoard() {
     const b = board(); let color = b.color;

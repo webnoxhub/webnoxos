@@ -1,7 +1,9 @@
 // ToDo: shared helpers (colours, people, small dialogs, live refresh, the stylesheet).
 import { supabase } from './supabase.js';
 import { state } from './state.js';
-import { loadDirectory } from './data.js';
+import { q, loadDirectory } from './data.js';
+import { addDays } from './time.js';
+import { expandRows } from './todo-recur.js';
 import { esc, openModal, avatar } from './ui.js';
 
 export const COLORS = {
@@ -98,3 +100,12 @@ export function watch(tables, onChange) {
 
 export const safeName = (n) => String(n).replace(/[^\w.\-]+/g, '_').slice(-100) || 'file';
 export const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`);
+
+// Planner rows for a window, with repeating events spread over the days they fall on.
+// rows = what is stored (edit these); occ = what to draw.
+export async function loadPlanner(from, to) {
+  const rows = await q(supabase.from('todo_planner').select('*')
+    .or(`and(plan_date.gte.${addDays(from, -60)},plan_date.lte.${to}),and(repeat.neq.none,plan_date.lte.${to})`).order('plan_date'));
+  return { rows, occ: expandRows(rows, from, to) };
+}
+export const REPEATS = { none: 'Does not repeat', daily: 'Every day', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };

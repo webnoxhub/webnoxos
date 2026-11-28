@@ -71,6 +71,7 @@ export async function openCard(cardId, { onChange } = {}) {
         <div><label class="l" for="tc-prio">Priority</label><select id="tc-prio" class="select select-sm">${Object.entries(PRIORITIES).map(([k, v]) => `<option value="${k}" ${k === card.priority ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
         <div><label class="l" for="tc-start">Start date</label>${dateIn('tc-start', card.start_date)}</div>
         <div><label class="l" for="tc-due">Due date</label>${dateIn('tc-due', card.due_date)}</div>
+        <div class="tc-acts"><button class="btn btn-sm" data-act="copy-card">${icon('copy', 13)}Copy card</button><button class="btn btn-sm" data-act="archive-card">${icon('folder', 13)}Archive</button></div>
         ${canRemove(card) ? `<button class="btn btn-danger btn-sm" data-act="delete-card">${icon('trash', 13)}Delete card</button>` : ''}
       </aside></div>`;
     body.scrollTop = top;
@@ -257,6 +258,26 @@ export async function openCard(cardId, { onChange } = {}) {
       if (!ok) return;
       await run(async () => { await q(supabase.from('todo_comments').delete().eq('id', c.id)); await reload('comments'); });
       return paint();
+    }
+    if (act === 'copy-card') {
+      try {
+        const last = await q(supabase.from('todo_cards').select('pos').eq('list_id', card.list_id).order('pos', { ascending: false }).limit(1));
+        const row = await q(supabase.from('todo_cards').insert({
+          list_id: card.list_id, title: `${card.title} (copy)`.slice(0, 300), description: card.description, priority: card.priority,
+          labels: card.labels, start_date: card.start_date, due_date: card.due_date, pos: (last[0]?.pos || 0) + 1,
+        }).select().single());
+        for (const cl of checklists) {
+          const ncl = await q(supabase.from('todo_checklists').insert({ card_id: row.id, title: cl.title, pos: cl.pos }).select().single());
+          const its = items.filter((i) => i.checklist_id === cl.id);
+          if (its.length) await q(supabase.from('todo_check_items').insert(its.map((i) => ({ checklist_id: ncl.id, text: i.text, pos: i.pos }))));
+        }
+        changed = true; toast('Card copied. Checklists came along, comments and files did not.'); m.close();
+      } catch (err) { fail(err); }
+      return;
+    }
+    if (act === 'archive-card') {
+      await save({ archived: true });
+      toast('Card archived. Find it under Archived on the board.'); m.close(); return;
     }
     if (act === 'delete-card') {
       const ok = await confirmDialog({ title: 'Delete this card?', text: 'Its checklists, comments and files are deleted too. This cannot be undone.', confirm: 'Delete card', danger: true });

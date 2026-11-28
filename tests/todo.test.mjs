@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schema = fs.readFileSync(path.join(here, '..', 'supabase', 'schema.sql'), 'utf8');
 const todoSql = fs.readFileSync(path.join(here, '..', 'supabase', '20261128_todo.sql'), 'utf8');
+const improveSql = fs.readFileSync(path.join(here, '..', 'supabase', '20261129_todo_improve.sql'), 'utf8');
 process.on('unhandledRejection', e => { console.log('UNCAUGHT:', String(e.message).slice(0, 300)); process.exit(1); });
 
 let pass = 0, fail = 0;
@@ -43,6 +44,9 @@ await ex(schema);
 ok(true, 'schema.sql (with PART 19) loads on a fresh database');
 await ex(todoSql);
 ok(true, 'the stand-alone ToDo migration runs again without errors');
+await ex(improveSql);
+await ex(improveSql);
+ok(true, 'the repeat migration runs twice without errors');
 
 const mk = async (email, name) =>
   (await q(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [email, { name }]))[0].id;
@@ -157,6 +161,17 @@ await as(OMAR, () => q(`delete from todo_planner where id=$1`, [ev.id]));
 ok((await q(`select count(*)::int n from todo_planner where id=$1`, [ev.id]))[0].n === 1, 'a member cannot delete someone else\'s event');
 await as(ADMIN, () => q(`delete from todo_planner where id=$1`, [ev.id]));
 ok((await q(`select count(*)::int n from todo_planner where id=$1`, [ev.id]))[0].n === 0, 'an Admin can');
+
+// ── Repeating events ──────────────────────────────────────────────────
+console.log('\nRepeating events');
+const rep = (await as(SARA, () => q(`insert into todo_planner(kind,title,plan_date,repeat,repeat_until) values ('event','Weekly standup','2026-12-07','weekly','2027-03-01') returning *`)))[0];
+ok(rep.repeat === 'weekly' && String(rep.repeat_until).includes('2027'), 'an event can repeat until a date');
+ok((await as(OMAR, () => q(`select repeat from todo_planner where id=$1`, [rep.id])))[0].repeat === 'weekly', 'teammates see that it repeats');
+await expectErr(() => as(SARA, () => q(`insert into todo_planner(kind,title,plan_date,repeat) values ('task','Repeating task','2026-12-07','daily')`)), 'a task cannot repeat', /planner_repeat_ok/);
+await expectErr(() => as(SARA, () => q(`insert into todo_planner(kind,title,plan_date,repeat) values ('event','Odd','2026-12-07','hourly')`)), 'only the known repeat rules are accepted', /planner_repeat_values/);
+await expectErr(() => as(SARA, () => q(`insert into todo_planner(kind,title,plan_date,repeat,repeat_until) values ('event','Backwards','2026-12-07','daily','2026-12-01')`)), 'the repeat cannot end before it starts', /planner_repeat_until_ok/);
+await as(OMAR, () => q(`update todo_planner set repeat='daily', repeat_until=null where id=$1`, [rep.id]));
+ok((await q(`select repeat from todo_planner where id=$1`, [rep.id]))[0].repeat === 'daily', 'any member can change how it repeats');
 
 // ── Tidy up ───────────────────────────────────────────────────────────
 console.log('\nDeleting a workspace');

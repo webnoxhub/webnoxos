@@ -6,6 +6,7 @@ import { todayStr, fmtLongDay, fmtDuration, fmtTime, fmtRelative, dueLabel, dueS
 import { ribbon, ribbonAxis, ribbonLegend, statsStrip, logItem } from '../components.js';
 import { liveAttrs } from '../timer.js';
 import { openTaskDrawer } from '../task-drawer.js';
+import { mountTodoWidget } from '../todo-widget.js';
 import { loadBusiness, businessPanel, businessError } from '../business.js';
 
 export async function render({ el }) {
@@ -14,6 +15,7 @@ export async function render({ el }) {
       <div><h1>${esc(greeting())}, ${esc(state.profile.first_name || 'there')}</h1><p>${esc(fmtLongDay(todayStr()))}</p></div>
       <div class="actions"><a class="btn" href="#/team">${icon('users', 15)}Team</a><a class="btn btn-primary" href="#/tasks?new=1">${icon('plus', 15)}New task</a></div>
     </div>
+    <div id="todo-widget"></div>
     <div id="dash">${loadingBlock(6)}</div>`;
   const box = el.querySelector('#dash');
 
@@ -141,7 +143,8 @@ export async function render({ el }) {
   ];
   const safeLoad = () => load().catch((e) => { box.innerHTML = `<div class="form-error">${esc(e.message)}</div>`; });
   await safeLoad();
+  const stopTodo = await mountTodoWidget(el.querySelector('#todo-widget')).catch(() => null);
   const timer = setInterval(safeLoad, 30_000);
   window.addEventListener('ehos:data-changed', safeLoad);
-  return () => { clearInterval(timer); offs.forEach((f) => f()); window.removeEventListener('ehos:data-changed', safeLoad); };
+  return () => { clearInterval(timer); stopTodo?.(); offs.forEach((f) => f()); window.removeEventListener('ehos:data-changed', safeLoad); };
 }
