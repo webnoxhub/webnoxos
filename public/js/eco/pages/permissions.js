@@ -11,7 +11,7 @@ export async function render({ el }) {
   el.innerHTML = `
     <div class="page-head"><div><h1>Permissions</h1><p>Turn on what each role can see, edit and delete. Changes apply right away.</p></div></div>
     <section class="panel"><div class="table-wrap" id="perm">${loadingBlock(5)}</div></section>
-    <div class="explain" style="margin-top:14px">${icon('info', 14)}<span>Admin and Manager always have full access. Project Manager settings apply only to the projects assigned to them: Clients = that project's client details, Finance = that project's invoices. Project members can always see the projects they're approved on. Tasks are always visible to the person they're assigned to. Members see new tabs after they reload the app.</span></div>`;
+    <div class="explain" style="margin-top:14px">${icon('info', 14)}<span>Admin and Manager always have full access. Project Manager settings apply only to the projects assigned to them: Clients = that project's client details, Finance = that project's invoices. Project members can always see the projects they're approved on. Tasks are always visible to the person they're assigned to. ToDo boards and the Planner are open to everyone in the workspace. Members see new tabs after they reload the app.</span></div>`;
   const box = el.querySelector('#perm');
   let rows = [];
 

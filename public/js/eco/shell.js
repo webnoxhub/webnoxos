@@ -9,13 +9,14 @@ import { refreshTimer, mountTimerPill } from './timer.js';
 import { esc, icon, avatar, fullName, closeDrawer, ROLE_ICONS, toast } from './ui.js';
 
 // Pages that exist so far. Each phase adds its pages here.
-const READY = new Set(['admin-dashboard', 'member-home', 'team', 'tasks', 'my-tasks', 'tracking', 'logins', 'logs', 'my-activity', 'profile', 'settings', 'leads', 'clients', 'projects', 'finance', 'permissions', 'billing']);
+const READY = new Set(['admin-dashboard', 'member-home', 'team', 'tasks', 'my-tasks', 'tracking', 'logins', 'logs', 'my-activity', 'profile', 'settings', 'leads', 'clients', 'projects', 'finance', 'permissions', 'billing', 'todo']);
 
 const ADMIN_NAV = [
   { route: 'dashboard', label: 'Dashboard', icon: 'dashboard', page: 'admin-dashboard' },
   { route: 'team', label: 'Team', icon: 'users', page: 'team' },
   { route: 'permissions', label: 'Permissions', icon: 'shield', page: 'permissions', owner: true },
   { route: 'tasks', label: 'Tasks', icon: 'tasks', page: 'tasks' },
+  { route: 'todo', label: 'ToDo', icon: 'list', page: 'todo' },
   { route: 'leads', label: 'Leads', icon: 'target', page: 'leads' },
   { route: 'clients', label: 'Clients', icon: 'briefcase', page: 'clients' },
   { route: 'projects', label: 'Projects', icon: 'folder', page: 'projects' },
@@ -36,6 +37,7 @@ function memberNav() {
   return [
     { route: 'home', label: 'Dashboard', icon: 'home', page: 'member-home' },
     { route: 'my-tasks', label: 'My tasks', icon: 'tasks', page: 'my-tasks' },
+    { route: 'todo', label: 'ToDo', icon: 'list', page: 'todo' },
     { route: 'team', label: 'Team', icon: 'users', page: 'team' },
     can('leads') && { route: 'leads', label: 'Leads', icon: 'target', page: 'leads' },
     (canAny('clients') || state.agentOf?.length) && { route: 'clients', label: state.perms.clients?.view ? 'Clients' : 'My clients', icon: 'briefcase', page: 'clients' },
