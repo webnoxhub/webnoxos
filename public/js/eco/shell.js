@@ -5,6 +5,7 @@ import { state, computePerms, can, canAny } from './state.js';
 import { q, withManager } from './data.js';
 import { setTimezone } from './time.js';
 import { startTracking, endTracking } from './tracker.js';
+import { currentTheme, toggleTheme } from './theme.js';
 import { refreshTimer, mountTimerPill } from './timer.js';
 import { esc, icon, avatar, fullName, closeDrawer, ROLE_ICONS, toast } from './ui.js';
 
@@ -180,6 +181,7 @@ function renderShell() {
           <div class="page-title" id="page-title"></div>
           <div class="spacer"></div>
           <div id="timer-slot"></div>
+          <button class="btn btn-ghost btn-icon" id="theme" aria-label="Switch to dark mode" title="Dark mode"></button>
           <div id="bell-slot"></div>
           <div class="pmenu-wrap">
             <button class="pmenu-btn" id="pmenu" aria-haspopup="true" aria-expanded="false" aria-label="Your account">${avatar(p)}</button>
@@ -245,6 +247,17 @@ function renderShell() {
     setTimeout(() => document.addEventListener('click', outsideMenu, true), 0);
   };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pmenu) closeMenu(); });
+
+  // Light / dark mode
+  const themeBtn = document.getElementById('theme');
+  const paintTheme = () => {
+    const dark = currentTheme() === 'dark';
+    themeBtn.innerHTML = icon(dark ? 'sun' : 'moon', 18);
+    themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeBtn.title = dark ? 'Light mode' : 'Dark mode';
+  };
+  themeBtn.onclick = () => { toggleTheme(); paintTheme(); };
+  paintTheme();
 
   import('./notify.js').then((m) => m.mountBell(document.getElementById('bell-slot')));
   if (state.held) return;

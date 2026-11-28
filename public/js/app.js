@@ -1,6 +1,7 @@
 // Boot: config -> session -> profile -> the right world.
 import { getClient } from '/js/supabase.js';
 import { esc, icon, toast } from '/js/ui.js';
+import { initTheme } from '/js/eco/theme.js';
 
 const LOGIN = '/login.html';
 const NAV = [
@@ -51,7 +52,8 @@ async function memberWorld(sb, prof) {
   if (!prof.workspace_id) return leave(sb, 'noprofile');
   // Everything the app needs starts downloading at once; the closed-workspace check runs alongside.
   const shellP = import('/js/eco/shell.js');
-  const cssP = loadCss('/css/eco.css');
+  initTheme();                                     // dark mode, if this person chose it
+  const cssP = Promise.all([loadCss('/css/eco.css'), loadCss('/css/polish.css')]);
   loadCss('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap').catch(() => {});
   shellP.catch(() => {}); cssP.catch(() => {});
   const { data: ws } = await sb.from('workspaces').select('id,name,slug,short_code,status,logo_url,logo_only').eq('id', prof.workspace_id).maybeSingle();
@@ -75,6 +77,7 @@ async function memberWorld(sb, prof) {
 // ---------------------------------------------------------------------------
 async function masterWorld(sb, prof) {
   await loadCss('/css/master.css');
+  loadCss('/css/polish.css').catch(() => {});      // hover and motion only; the Master world is already dark
   document.body.dataset.world = 'master';
   document.getElementById('boot').remove();
   mountShell(sb, prof, { nav: NAV, home: '/master', brand: 'Webnox OS', pill: 'Master', suffix: 'Webnox OS', logo: '' });

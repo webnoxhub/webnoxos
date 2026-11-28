@@ -1,0 +1,209 @@
+/* Webnox OS — polish: dark mode for the workspace app, plus small hover and motion effects.
+   Loaded after eco.css. Dark mode switches on with <html data-theme="dark"> (the sun / moon button in the top bar).
+   Every colour below is a variable of eco.css, so a page that uses the variables is dark automatically. */
+
+/* ==================== Dark theme ==================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111827;
+  --canvas: #0B1120;
+  --section: #1A2335;
+  --ink: #E8EDF5;
+  --ink-2: #C3CCDA;
+  --muted: #8C9AB0;
+  --line: #243049;
+  --line-2: #33415C;
+  --accent: #818CF8;
+  --accent-ink: #A5B4FC;
+  --accent-bg: rgba(129, 140, 248, .15);
+  --accent-soft: rgba(129, 140, 248, .38);
+  --success: #22C55E;
+  --success-bg: rgba(34, 197, 94, .13);
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, .13);
+  --error: #F87171;
+  --error-bg: rgba(248, 113, 113, .13);
+  --shadow-pop: 0 14px 36px -8px rgba(0, 0, 0, .65), 0 2px 8px rgba(0, 0, 0, .4);
+}
+html[data-theme="dark"] body { background: var(--canvas); }
+
+/* Things that sit on a solid accent keep a deeper indigo so white text stays readable */
+html[data-theme="dark"] .btn-primary { background: #4F46E5; border-color: #4F46E5; color: #fff; }
+html[data-theme="dark"] .btn-primary:hover { background: #4338CA; border-color: #4338CA; }
+html[data-theme="dark"] .inv-code,
+html[data-theme="dark"] .switch input:checked + span { background: #4F46E5; }
+html[data-theme="dark"] .btn-danger:hover { background: var(--error-bg); }
+html[data-theme="dark"] .btn-soft:hover { background: rgba(129, 140, 248, .26); }
+html[data-theme="dark"] .brand-mark { color: var(--bg); }
+html[data-theme="dark"] .toast { background: #1E293B; color: #E8EDF5; border: 1px solid var(--line-2); }
+html[data-theme="dark"] .toast.error { background: #4C1D1D; border-color: rgba(248, 113, 113, .45); }
+html[data-theme="dark"] .scrim, html[data-theme="dark"] .shell.nav-open::after { background: rgba(2, 6, 14, .62); }
+html[data-theme="dark"] .skeleton { background: linear-gradient(90deg, var(--section) 0%, #243049 50%, var(--section) 100%); background-size: 200% 100%; }
+html[data-theme="dark"] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238C9AB0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+html[data-theme="dark"] .input::placeholder, html[data-theme="dark"] .textarea::placeholder { color: #66748B; }
+html[data-theme="dark"] .brand-logo { background: #F8FAFC; border-radius: 8px; padding: 3px 6px; }
+html[data-theme="dark"] .avatar { color: var(--accent-ink); }
+html[data-theme="dark"] .seg button[aria-pressed="true"] { background: #243049; box-shadow: 0 0 0 1px var(--line-2); }
+/* Paper stays paper: invoices and the page behind them are printed documents */
+html[data-theme="dark"] .inv-frame { background: #1A2335; }
+
+/* ---- Rules made from the light theme's own hard coded colours ---- */
+html[data-theme="dark"] .btn-danger:hover { border-color: rgba(248,113,113,.38); }
+html[data-theme="dark"] .form-error { border: 1px solid rgba(248,113,113,.38); }
+html[data-theme="dark"] .form-ok { color: #86EFAC; border: 1px solid rgba(74,222,128,.38); }
+html[data-theme="dark"] .badge.in_review { color: #FBBF24; }
+html[data-theme="dark"] .badge.completed { color: #4ADE80; }
+html[data-theme="dark"] .badge.active { color: #4ADE80; }
+html[data-theme="dark"] .badge.inactive,
+html[data-theme="dark"] .badge.suspended { color: #F87171; }
+html[data-theme="dark"] .prio.high { color: #FB923C; }
+html[data-theme="dark"] .presence.active i { box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+html[data-theme="dark"] .presence.idle i { box-shadow: 0 0 0 3px rgba(251,191,36,.25); }
+html[data-theme="dark"] .presence.active { color: #4ADE80; }
+html[data-theme="dark"] .presence.idle { color: #FBBF24; }
+html[data-theme="dark"] .topbar { background: rgba(11, 17, 32, .92); }
+html[data-theme="dark"] .timer-pill { border: 1px solid rgba(74,222,128,.38); }
+html[data-theme="dark"] .timer-pill .t-clock { color: #4ADE80; }
+html[data-theme="dark"] .timer-pill .btn { border-color: rgba(74,222,128,.38); background: var(--bg); }
+html[data-theme="dark"] .team-row:hover { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .team-row .now-on { color: #4ADE80; }
+html[data-theme="dark"] .table tbody tr.clickable:hover td { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .list-item.clickable:hover { background: rgba(255,255,255,.04); }
+html[data-theme="dark"] .ev.timer { color: #4ADE80; border-color: rgba(74,222,128,.38); }
+html[data-theme="dark"] .ev.member { color: #C084FC; border-color: rgba(192,132,252,.38); }
+html[data-theme="dark"] .due.soon { color: #FBBF24; }
+html[data-theme="dark"] .tracked.live { color: #4ADE80; }
+html[data-theme="dark"] .timer-card.running .clock { color: #4ADE80; }
+html[data-theme="dark"] .note.warn { border: 1px solid rgba(251,191,36,.38); color: #FCD34D; }
+html[data-theme="dark"] .note.ok { border: 1px solid rgba(74,222,128,.38); color: #86EFAC; }
+html[data-theme="dark"] .timer-ctl.running { border-color: rgba(74,222,128,.38); }
+html[data-theme="dark"] .timer-ctl.running .clock { color: #4ADE80; }
+html[data-theme="dark"] .badge.qualified { background: rgba(34,211,238,.13); color: #22D3EE; }
+html[data-theme="dark"] .badge.proposal { color: #FBBF24; }
+html[data-theme="dark"] .badge.won,
+html[data-theme="dark"] .badge.paid { color: #4ADE80; }
+html[data-theme="dark"] .badge.lost,
+html[data-theme="dark"] .badge.cancelled,
+html[data-theme="dark"] .badge.churned { color: #F87171; }
+html[data-theme="dark"] .badge.overdue { color: #F87171; }
+html[data-theme="dark"] .table tr.won td { background: rgba(74,222,128,.07); }
+html[data-theme="dark"] .money.pos { color: #4ADE80; }
+html[data-theme="dark"] .stage-select[data-stage="won"] { border-color: rgba(74,222,128,.38); color: #4ADE80; }
+html[data-theme="dark"] .stage-select[data-stage="lost"] { border-color: rgba(248,113,113,.38); color: #F87171; }
+html[data-theme="dark"] .stage-select[data-stage="negotiation"],
+html[data-theme="dark"] .stage-select[data-stage="proposal"] { border-color: rgba(251,191,36,.38); color: #FBBF24; }
+html[data-theme="dark"] .prio-pill.medium { color: #FBBF24; border-color: rgba(251,191,36,.38); }
+html[data-theme="dark"] .prio-pill.high { color: #FB923C; border-color: rgba(251,146,60,.38); background: rgba(251,146,60,.13); }
+html[data-theme="dark"] .prio-pill.urgent { color: #F87171; border-color: rgba(248,113,113,.38); }
+html[data-theme="dark"] .outreach a.wa { color: #4ADE80; border-color: rgba(74,222,128,.38); }
+html[data-theme="dark"] .btn-soft:hover { background: rgba(129,140,248,.26); }
+html[data-theme="dark"] .client-chip { color: #4ADE80; }
+html[data-theme="dark"] .notif.unread { background: rgba(129,140,248,.09); }
+html[data-theme="dark"] .notif .ic.lead { background: rgba(34,211,238,.13); color: #22D3EE; }
+html[data-theme="dark"] .notif .ic.client { background: rgba(244,114,182,.13); color: #F472B6; }
+html[data-theme="dark"] .notif .ic.project { background: rgba(167,139,250,.15); color: #A78BFA; }
+html[data-theme="dark"] .notif .ic.approval { color: #FBBF24; }
+html[data-theme="dark"] .notif .ic.finance { color: #4ADE80; }
+html[data-theme="dark"] .badge.pending { color: #FBBF24; }
+html[data-theme="dark"] .badge.approved { color: #4ADE80; }
+html[data-theme="dark"] .badge.rejected,
+html[data-theme="dark"] .badge.removed { color: #F87171; }
+html[data-theme="dark"] .approvals { border: 1px solid rgba(251,191,36,.45); background: rgba(245,158,11,.10); }
+html[data-theme="dark"] .approvals h2 { color: #FCD34D; }
+html[data-theme="dark"] .approval-row { border-top: 1px solid rgba(251,191,36,.38); }
+html[data-theme="dark"] .kpi b.pos { color: #4ADE80; }
+html[data-theme="dark"] .delta.up { color: #4ADE80; }
+html[data-theme="dark"] .delta.down { color: #F87171; }
+html[data-theme="dark"] .report-net.pos b { color: #4ADE80; }
+html[data-theme="dark"] .renew-box .left.soon b { color: #FBBF24; }
+html[data-theme="dark"] .attach-item { background: var(--bg); }
+html[data-theme="dark"] .attach-drop { background: var(--section); }
+html[data-theme="dark"] .attach-chip { background: var(--bg); }
+
+/* ---- ToDo ---- */
+html[data-theme="dark"] .cal-day:hover { background: rgba(255, 255, 255, .03); }
+html[data-theme="dark"] .pl-chip.card { background: var(--section); }
+
+
+/* ==================== Motion and hover effects ==================== */
+:root { --ease: cubic-bezier(.2, .7, .2, 1); }
+
+/* a page slides in softly when you open it */
+@keyframes wx-rise { from { opacity: 0; transform: translateY(8px); } }
+.content > * { animation: wx-rise .32s var(--ease) both; }
+.content > *:nth-child(2) { animation-delay: .04s; }
+.content > *:nth-child(3) { animation-delay: .08s; }
+
+/* buttons */
+.btn, .btn-primary, .btn-ghost { transition: background-color .16s, border-color .16s, color .16s, box-shadow .2s, transform .16s var(--ease); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 10px -4px rgba(15, 23, 42, .25); }
+.btn-ghost:hover:not(:disabled) { box-shadow: none; transform: none; }
+.btn:active:not(:disabled) { transform: translateY(0) scale(.97); box-shadow: none; }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 6px 16px -6px rgba(79, 70, 229, .65); }
+.btn-icon:hover:not(:disabled) svg { transform: scale(1.1); }
+.btn svg { transition: transform .18s var(--ease); }
+
+/* sidebar */
+.nav a { transition: background-color .16s, color .16s, padding-left .18s var(--ease); }
+.nav a svg { transition: transform .2s var(--ease), color .16s; }
+.nav a:hover svg { transform: translateX(2px) scale(1.08); }
+.shell:not(.collapsed) .nav a:hover { padding-left: 14px; }
+.nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* cards you can click */
+.tcard, .todo-card, .proj-card, .social-card, .stat, .pl-chip, .tc-file, .attach-chip {
+  transition: transform .18s var(--ease), box-shadow .2s, border-color .16s, background-color .16s;
+}
+.tcard:hover, .todo-card:hover, .proj-card:hover, .social-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(15, 23, 42, .35); border-color: var(--accent-soft); }
+.todo-card:active { transform: translateY(0) scale(.99); }
+.todo-card.dragging { transform: rotate(2deg) scale(1.02); box-shadow: 0 16px 30px -10px rgba(15, 23, 42, .45); }
+.pl-chip:hover { transform: translateY(-1px); }
+.stat:hover { background: var(--section); }
+
+/* rows and lists */
+.list-item, .team-row, .table tbody tr td, .notif, .mtask { transition: background-color .16s; }
+.list-item.clickable:hover .title, .mtask:hover .title { color: var(--accent-ink); }
+.title { transition: color .16s; }
+
+/* small things */
+.avatar { transition: transform .18s var(--ease), box-shadow .2s; }
+.avatar:hover { transform: scale(1.08); }
+.badge, .chip, .prio-pill, .stage-select { transition: background-color .16s, border-color .16s, color .16s, transform .16s; }
+.chip:hover, .badge.outline:hover { transform: translateY(-1px); }
+.input, .select, .textarea { transition: border-color .16s, box-shadow .18s, background-color .16s; }
+.seg button { transition: background-color .16s, color .16s, box-shadow .18s; }
+.switch span, .switch span::after { transition: background-color .18s, transform .2s var(--ease); }
+.bell, .pmenu-btn { transition: transform .16s var(--ease); }
+.pmenu-btn:hover, .bell:hover { transform: scale(1.06); }
+.tc-labels button, .todo-colors button { transition: transform .15s var(--ease), opacity .15s, box-shadow .15s; }
+.tc-labels button:hover, .todo-colors button:hover { transform: scale(1.12); opacity: 1; }
+.cal-day, .tb-list { transition: background-color .16s, box-shadow .2s; }
+.tb-cards.over { transition: outline-color .15s; }
+.cal-day .dn .add { transition: opacity .15s, transform .15s var(--ease); }
+.cal-day .dn .add:hover { transform: scale(1.18); }
+.tc-bar i { transition: width .35s var(--ease); }
+
+/* windows, menus and toasts */
+.modal { animation: pop .2s var(--ease); }
+.drawer { animation: slidein .26s var(--ease); }
+.scrim { animation: fade .2s ease-out; }
+.pmenu, .todo-pop, .ws-pop { animation: wx-rise .16s var(--ease) both; }
+.toast { animation: wx-toast .26s var(--ease) both; }
+@keyframes wx-toast { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+/* switching between light and dark fades instead of flashing */
+html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
+  transition: background-color .28s ease, color .28s ease, border-color .28s ease, box-shadow .28s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content > *, .modal, .drawer, .scrim, .pmenu, .todo-pop, .ws-pop, .toast { animation: none !important; }
+  .btn, .nav a, .tcard, .todo-card, .proj-card, .social-card, .pl-chip, .avatar { transition: none !important; transform: none !important; }
+}
+
+/* Colours written straight into a page's markup */
+html[data-theme="dark"] [style*="color:#15803D"] { color: #4ADE80 !important; }
+html[data-theme="dark"] [style*="color:#B45309"] { color: #FBBF24 !important; }
+html[data-theme="dark"] [style*="color:#B91C1C"] { color: #F87171 !important; }
