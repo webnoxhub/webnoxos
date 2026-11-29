@@ -83,10 +83,7 @@ async function masterWorld(sb, prof) {
   mountShell(sb, prof, { nav: NAV, home: '/master', brand: 'Webnox OS', pill: 'Master', suffix: 'Webnox OS', logo: '' });
 }
 
-const MARK = '<svg class="sb-mark" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">' +
-  '<stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>' +
-  '<path d="M8 4l2.2 5.8L16 12l-5.8 2.2L8 20l-2.2-5.8L0 12l5.8-2.2z" fill="#22D3EE"/>' +
-  '<path d="M26 6h9l-9 28h-9zM42 6h9l-9 28h-9z" fill="url(#g1)"/></svg>';
+const MARK = '<img class="sb-img is-default" alt="Webnox OS" src="/logo.png?v=2">';
 const logoHtml = (src) => src ? '<img class="sb-img" alt="" src="' + esc(src) + '">' : MARK;
 
 // The shared shell: sidebar, top bar, avatar menu and the hash router.

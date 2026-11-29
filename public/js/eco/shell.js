@@ -50,10 +50,7 @@ function memberNav() {
   ].filter(Boolean);
 }
 
-const MARK = '<svg class="ws-mark" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">' +
-  '<stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>' +
-  '<path d="M8 4l2.2 5.8L16 12l-5.8 2.2L8 20l-2.2-5.8L0 12l5.8-2.2z" fill="#22D3EE"/>' +
-  '<path d="M26 6h9l-9 28h-9zM42 6h9l-9 28h-9z" fill="url(#wg)"/></svg>';
+const MARK = '<img class="brand-logo is-default" alt="Webnox OS" src="/logo.png?v=2">';
 const logoHtml = (src) => (src ? `<img class="brand-logo" alt="" src="${esc(src)}">` : MARK);
 
 const PILL = { admin: 'Admin', manager: 'Manager' };

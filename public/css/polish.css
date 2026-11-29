@@ -43,7 +43,7 @@ html[data-theme="dark"] .select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238C9AB0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 html[data-theme="dark"] .input::placeholder, html[data-theme="dark"] .textarea::placeholder { color: #66748B; }
-html[data-theme="dark"] .brand-logo { background: #F8FAFC; border-radius: 8px; padding: 3px 6px; }
+html[data-theme="dark"] .brand-logo:not(.is-default) { background: #F8FAFC; border-radius: 8px; padding: 3px 6px; }
 html[data-theme="dark"] .avatar { color: var(--accent-ink); }
 html[data-theme="dark"] .seg button[aria-pressed="true"] { background: #243049; box-shadow: 0 0 0 1px var(--line-2); }
 /* Paper stays paper: invoices and the page behind them are printed documents */
