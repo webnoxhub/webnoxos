@@ -13,7 +13,14 @@ body.lp { margin: 0; background: var(--lp-bg); color: var(--lp-ink); font: 400 1
 @keyframes lp-drift { to { transform: translate(60px, 50px) scale(1.12); } }
 
 /* nav */
-.lp-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 14px max(clamp(18px, 5vw, 64px), calc((100% - 1240px) / 2 + clamp(18px, 5vw, 64px))); background: rgba(11,16,32,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--lp-line); }
+.lp { --nav-h: 92px; }
+body.lp { padding-top: var(--nav-h); }
+.lp-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 24px max(clamp(18px, 5vw, 64px), calc((100% - 1240px) / 2 + clamp(18px, 5vw, 64px))); background: rgba(11,16,32,0); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); border-bottom: 1px solid transparent; transition: padding .35s ease, background-color .35s ease, backdrop-filter .35s ease, -webkit-backdrop-filter .35s ease, border-color .35s ease, box-shadow .35s ease; }
+.lp-nav .lp-brand { font-size: 23px; transition: font-size .35s ease; }
+.lp-nav .lp-brand img { height: 44px; transition: height .35s ease; }
+.lp-nav.is-small { padding-top: 10px; padding-bottom: 10px; background: rgba(11,16,32,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom-color: var(--lp-line); box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.lp-nav.is-small .lp-brand { font-size: 17px; }
+.lp-nav.is-small .lp-brand img { height: 30px; }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; font: 800 18px 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.02em; }
 .lp-brand img { display: block; width: auto; }
 .lp-links { display: flex; gap: 26px; margin-left: auto; }
@@ -154,8 +161,13 @@ body.lp { margin: 0; background: var(--lp-bg); color: var(--lp-ink); font: 400 1
 }
 @media (max-width: 640px) {
   .lp-links { display: none; }
-  .lp-nav { gap: 12px; justify-content: space-between; }
+  .lp { --nav-h: 76px; }
+  .lp-nav { gap: 12px; justify-content: space-between; padding-top: 16px; padding-bottom: 16px; }
+  .lp-nav .lp-brand img { height: 36px; }
+  .lp-nav .lp-brand { font-size: 20px; }
   .lp-btn-ghost { font-size: 13px; padding: 8px 12px; }
+  .lp-nav.is-small { padding-top: 8px; padding-bottom: 8px; }
+  .lp-nav.is-small .lp-brand img { height: 28px; }
   .lp-grid { grid-template-columns: 1fr; }
   .lp-cta .lp-btn { flex: 1 1 100%; }
 }
