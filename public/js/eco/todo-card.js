@@ -32,13 +32,15 @@ export async function openCard(cardId, { onChange } = {}) {
     title: `<input id="tc-title" class="tc-title" maxlength="300" value="${esc(card.title)}" aria-label="Card title">`,
     subtitle: `on ${esc(board?.name || 'board')}`,
     body: '', wide: true,
+    foot: `<span class="tc-foot-note">Ticks, people and dates save as you click. Press Save to finish.</span><button class="btn" data-act="close-card">Close</button><button class="btn btn-primary" data-act="save-card">${icon('check', 14)}Save</button>`,
     onClose: () => { closed = true; setTimeout(() => { if (changed) onChange?.(); }, 300); },
   });
   m.classList.add('todo-modal');
   const body = m.querySelector('.modal-body');
 
   const fail = (e) => { toast(e.message || String(e), 'error'); };
-  async function run(fn) { try { await fn(); changed = true; } catch (e) { fail(e); } }
+  async function run(fn) { try { await fn(); changed = true; return true; } catch (e) { fail(e); return false; } }
+  let popSel = null;   // the box that was just ticked gets a small pop after the window repaints
   const nextPos = (rows) => rows.reduce((mx, r) => Math.max(mx, r.pos || 0), 0) + 1;
 
   function paint(focusSel) {
@@ -64,7 +66,7 @@ export async function openCard(cardId, { onChange } = {}) {
       </div>
 
       <aside class="tc-side">
-        <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="tc-done" ${card.done ? 'checked' : ''} style="accent-color:var(--success);width:16px;height:16px"><b style="font-weight:600">${card.done ? 'Done' : 'Mark as done'}</b></label>
+        <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="tc-done" class="tick-ok" ${card.done ? 'checked' : ''}><b style="font-weight:600">${card.done ? 'Done' : 'Mark as done'}</b></label>
         <div><label class="l" for="tc-list">List</label><select id="tc-list" class="select select-sm">${lists.map((l) => `<option value="${l.id}" ${l.id === card.list_id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
         <div><label class="l">Assigned to</label><div class="tc-people">${allPeople().map((p) => `<label><input type="checkbox" data-member="${p.id}" ${assigned.has(p.id) ? 'checked' : ''}>${av(p.id)}<span class="nm">${esc(p.name)}${p.id === me() ? ' (you)' : ''}</span></label>`).join('')}</div></div>
         <div><label class="l">Labels</label><div class="tc-labels">${COLOR_KEYS.map((k) => `<button type="button" data-label="${k}" aria-pressed="${card.labels.includes(k)}" title="${k}" style="--c:${COLORS[k]}"></button>`).join('')}</div></div>
@@ -75,6 +77,7 @@ export async function openCard(cardId, { onChange } = {}) {
         ${canRemove(card) ? `<button class="btn btn-danger btn-sm" data-act="delete-card">${icon('trash', 13)}Delete card</button>` : ''}
       </aside></div>`;
     body.scrollTop = top;
+    if (popSel) { body.querySelector(popSel)?.classList.add('pop'); popSel = null; }
     if (focusSel) body.querySelector(focusSel)?.focus();
   }
 
@@ -98,8 +101,24 @@ export async function openCard(cardId, { onChange } = {}) {
     <div class="acts">${c.created_by === me() ? '<button data-act="edit-comment">Edit</button>' : ''}${canRemove(c) ? '<button data-act="delete-comment">Delete</button>' : ''}</div></div></div>`;
 
   async function save(patch) {
-    await run(async () => { await q(supabase.from('todo_cards').update(patch).eq('id', card.id)); Object.assign(card, patch); });
+    return run(async () => { await q(supabase.from('todo_cards').update(patch).eq('id', card.id)); Object.assign(card, patch); });
   }
+
+  // Title and description: save what changed. Calls queue up, so a blur and a Save click never double up.
+  const snap = { title: card.title, desc: card.description || '' };
+  let queue = Promise.resolve();
+  const flush = () => (queue = queue.then(async () => {
+    const t = m.querySelector('#tc-title'), d = m.querySelector('#tc-desc');
+    if (t) {
+      const v = t.value.trim();
+      if (!v) t.value = card.title;
+      else if (v !== snap.title && await save({ title: v })) snap.title = v;
+    }
+    if (d) {
+      const v = d.value.trim();
+      if (v !== snap.desc && await save({ description: v || null })) snap.desc = v;
+    }
+  }));
   const reload = async (what) => {
     try {
       if (what === 'check') {
@@ -116,13 +135,8 @@ export async function openCard(cardId, { onChange } = {}) {
     if (e.target.id === 'tc-desc') card.description = e.target.value;
     if (e.target.id === 'tc-comment') draft = e.target.value;
   });
-  m.addEventListener('focusout', async (e) => {
-    if (e.target.id === 'tc-title') {
-      const v = e.target.value.trim();
-      if (!v) { e.target.value = card.title; return; }
-      if (v !== card.title) await save({ title: v });
-    }
-    if (e.target.id === 'tc-desc') await save({ description: e.target.value.trim() || null });
+  m.addEventListener('focusout', (e) => {
+    if (e.target.id === 'tc-title' || e.target.id === 'tc-desc') flush();
   });
   m.addEventListener('keydown', (e) => {
     if (e.target.id === 'tc-title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
@@ -143,7 +157,7 @@ export async function openCard(cardId, { onChange } = {}) {
   // --- changes on the side panel and the checklist ticks ---
   m.addEventListener('change', async (e) => {
     const t = e.target;
-    if (t.id === 'tc-done') { await save({ done: t.checked }); return paint(); }
+    if (t.id === 'tc-done') { await save({ done: t.checked }); if (t.checked) popSel = '#tc-done'; return paint(); }
     if (t.id === 'tc-list') { await save({ list_id: Number(t.value), pos: 1e9 }); return; }
     if (t.id === 'tc-prio') return save({ priority: t.value });
     if (t.id === 'tc-start' || t.id === 'tc-due') {
@@ -157,12 +171,14 @@ export async function openCard(cardId, { onChange } = {}) {
         if (t.checked) { await q(supabase.from('todo_card_members').insert({ card_id: card.id, user_id: uid })); assigned.add(uid); }
         else { await q(supabase.from('todo_card_members').delete().eq('card_id', card.id).eq('user_id', uid)); assigned.delete(uid); }
       });
+      if (t.checked) popSel = `[data-member="${uid}"]`;
       return paint();
     }
     const itemRow = t.closest('[data-item]');
     if (itemRow && t.type === 'checkbox') {
       const id = Number(itemRow.dataset.item);
       await run(async () => { await q(supabase.from('todo_check_items').update({ done: t.checked }).eq('id', id)); await reload('check'); });
+      if (t.checked) popSel = `[data-item="${id}"] input`;
       return paint();
     }
     if (t.id === 'tc-files') { const picked = [...t.files]; t.value = ''; return upload(picked); }
@@ -195,6 +211,14 @@ export async function openCard(cardId, { onChange } = {}) {
     const act = el.dataset.act;
     const clId = Number(el.closest('[data-cl]')?.dataset.cl);
     const itemId = Number(el.closest('[data-item]')?.dataset.item);
+
+    if (act === 'close-card') { m.close(); return; }
+    if (act === 'save-card') {
+      el.disabled = true;
+      try { await flush(); changed = true; toast('Card saved'); m.close(); }
+      catch (err) { el.disabled = false; fail(err); }
+      return;
+    }
 
     if (act === 'add-check') {
       const title = await askText({ title: 'New checklist', label: 'Title', value: 'Checklist', confirm: 'Add' });

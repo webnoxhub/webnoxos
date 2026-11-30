@@ -67,7 +67,7 @@
 .tc-bar { height: 6px; border-radius: 4px; background: var(--section); overflow: hidden; margin-bottom: 8px; }
 .tc-bar i { display: block; height: 100%; background: var(--success); width: 0; transition: width .2s; }
 .tc-item { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
-.tc-item input[type=checkbox] { margin-top: 3px; accent-color: var(--success); width: 16px; height: 16px; flex: none; cursor: pointer; }
+.tc-item input[type=checkbox] { margin-top: 1px; --tick: var(--success); }
 .tc-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; }
 .tc-item.done span { text-decoration: line-through; color: var(--muted); }
 .tc-item .x { opacity: 0; }
@@ -126,3 +126,39 @@
 .tw-row .day.today { color: var(--accent-ink); }
 .tw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--accent)); flex: none; }
 .tw-kind { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- Card window: Save bar and animated tick boxes ---------- */
+.todo-modal .modal-foot { align-items: center; border-top: 1px solid var(--line); }
+.tc-foot-note { margin-right: auto; font-size: 12px; color: var(--muted); }
+.todo-modal .modal-foot .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.todo-modal input[type=checkbox] {
+  --tick: var(--accent);
+  -webkit-appearance: none; appearance: none;
+  width: 20px; height: 20px; margin: 0; flex: none; cursor: pointer;
+  display: inline-grid; place-content: center;
+  border-radius: 6px; border: 2px solid var(--line-2); background: var(--bg);
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .12s ease;
+}
+.todo-modal input[type=checkbox]::after {
+  content: ''; width: 10px; height: 5px; margin-top: -2px;
+  border: solid #fff; border-width: 0 0 2.5px 2.5px;
+  transform: rotate(-45deg) scale(0); transform-origin: center;
+  transition: transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.todo-modal input[type=checkbox]:hover { border-color: var(--tick); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tick) 16%, transparent); }
+.todo-modal input[type=checkbox]:active { transform: scale(.88); }
+.todo-modal input[type=checkbox]:focus-visible { outline: 2px solid var(--tick); outline-offset: 2px; }
+.todo-modal input[type=checkbox]:checked { background: var(--tick); border-color: var(--tick); }
+.todo-modal input[type=checkbox]:checked::after { transform: rotate(-45deg) scale(1); }
+.todo-modal input[type=checkbox].tick-ok { --tick: var(--success); width: 22px; height: 22px; border-radius: 7px; }
+/* The box you just ticked pops and draws its tick (the window repaints, so this plays as the new box appears). */
+.todo-modal input[type=checkbox].pop:checked { animation: tc-pop .34s cubic-bezier(.34, 1.56, .64, 1); }
+.todo-modal input[type=checkbox].pop:checked::after { animation: tc-draw .3s .06s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+@keyframes tc-pop { 0% { transform: scale(.7); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes tc-draw { from { transform: rotate(-45deg) scale(0); } to { transform: rotate(-45deg) scale(1); } }
+.tc-item.done span { transition: color .2s ease; }
+.tc-people label { transition: background-color .15s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .todo-modal input[type=checkbox], .todo-modal input[type=checkbox]::after { transition: none; animation: none !important; }
+}
