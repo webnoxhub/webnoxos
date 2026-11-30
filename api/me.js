@@ -1,5 +1,5 @@
 // A signed-in person edits his own name and phone.
-//   POST /api/me   { name, phone }   or   { avatar: <data URL> | null }
+//   POST /api/me   { name, phone }   or   { avatar: <data URL> | null }   or   { email_notify: true | false }
 import { requireWork } from '../lib/work-guard.js';
 import { send } from '../lib/master-guard.js';
 import { readJson } from '../lib/invites.js';
@@ -16,6 +16,12 @@ export const makeHandler = (guard) => async function handler(req, res) {
     const { error } = await g.admin.from('profiles').update({ avatar_url: a.value }).eq('id', g.me.id).eq('workspace_id', g.workspace.id);
     if (error) return send(res, 502, { error: error.message });
     return send(res, 200, { ok: true, avatar_url: a.value });
+  }
+  if (body && Object.prototype.hasOwnProperty.call(body, 'email_notify')) {
+    if (typeof body.email_notify !== 'boolean') return send(res, 400, { error: 'email_notify must be true or false' });
+    const { error } = await g.admin.from('profiles').update({ email_notify: body.email_notify }).eq('id', g.me.id).eq('workspace_id', g.workspace.id);
+    if (error) return send(res, 502, { error: error.message });
+    return send(res, 200, { ok: true, email_notify: body.email_notify });
   }
   const { errors, value } = checkSelf(body);
   if (errors.length) return send(res, 400, { error: errors.join('; ') });

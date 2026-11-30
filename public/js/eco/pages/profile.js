@@ -65,7 +65,13 @@ export function mountProfileForm(box) {
       <div class="field"><label for="pf-email">Email</label><input id="pf-email" class="input" value="${esc(p.email)}" disabled></div>
       <div class="field"><label for="pf-phone">Phone</label><input id="pf-phone" class="input" value="${esc(p.phone || '')}" maxlength="20"></div>
       <div class="span-2"><button class="btn btn-primary" type="submit">Save details</button></div>
+      <div class="field span-2"><label class="check"><input type="checkbox" id="pf-mail" ${p.email_notify === false ? '' : 'checked'}><span>Email me my notifications<br><span class="muted small">New assignments, approvals and reminders also go to ${esc(p.email)}.</span></span></label></div>
     </form>`;
+  box.querySelector('#pf-mail').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    try { await api('/me', { method: 'POST', body: { email_notify: on } }); state.profile.email_notify = on; toast(on ? 'Emails on' : 'Emails off'); }
+    catch (err) { e.target.checked = !on; toast(err.message, 'error'); }
+  });
   const savePic = async (avatarData) => {
     try {
       await api('/me', { method: 'POST', body: { avatar: avatarData } });
