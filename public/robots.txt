@@ -1,4 +1,5 @@
 User-agent: *
+Disallow: /master-login
 Disallow: /master-signin
 Disallow: /master-signin.html
 Disallow: /app.html

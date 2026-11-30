@@ -3,6 +3,7 @@ import { todayISO, fmtDate } from '/js/time.js';
 import { statusInfo, TYPE_LABEL, CYCLE_LABEL } from '/js/billing.js';
 import { isEmail, EMAIL_MSG } from '/js/validate.js';
 import { confirmByName } from '/js/modal.js';
+import { isReservedSlug } from '/js/slug-rules.js';
 
 const FILTERS = [
   ['all', 'All'], ['trial', 'Trial'], ['active', 'Active'], ['suspended', 'Suspended'], ['archived', 'Archived'],
@@ -211,6 +212,7 @@ function renderStep0(body, foot, state, goStep) {
         '<input class="wf-input wf-slug-input" id="wsSlug" type="text" placeholder="acme-ecom" maxlength="40" value="' + esc(state.slug) + '">' +
       '</div>' +
       '<p class="wf-hint">URL-safe, lowercase, hyphens only. Auto-filled from name.</p>' +
+      '<p class="wf-hint wf-direct" id="wsDirect"></p>' +
     '</div>' +
     '<div class="wf-group">' +
       '<label class="wf-label" for="wsCode">Short Code <span class="req">*</span></label>' +
@@ -224,11 +226,19 @@ function renderStep0(body, foot, state, goStep) {
   let slugEdited = !!state.slug;
   let codeEdited = !!state.short_code;
 
+  const directEl = body.querySelector('#wsDirect');
+  const paintDirect = () => {
+    const v = slugEl.value.trim().toLowerCase();
+    directEl.textContent = !v ? '' : (isReservedSlug(v) ? 'That slug is reserved for the site. Choose another one.' : 'Direct sign-in link: ' + location.host + '/' + v);
+    directEl.classList.toggle('wf-err', !!v && isReservedSlug(v));
+  };
   nameEl.addEventListener('input', () => {
     if (!slugEdited) slugEl.value = slugify(nameEl.value);
     if (!codeEdited) codeEl.value = codeify(nameEl.value);
+    paintDirect();
   });
-  slugEl.addEventListener('input', () => { slugEdited = true; });
+  slugEl.addEventListener('input', () => { slugEdited = true; paintDirect(); });
+  paintDirect();
   codeEl.addEventListener('input', () => { codeEdited = true; });
 
   foot.innerHTML =
@@ -241,6 +251,7 @@ function renderStep0(body, foot, state, goStep) {
     const code = codeEl.value.trim().toUpperCase();
     if (!name) return shakeField(nameEl, 'Business name is required.');
     if (!slug || !/^[a-z0-9-]+$/.test(slug)) return shakeField(slugEl, 'Slug must be lowercase letters, numbers and hyphens.');
+    if (isReservedSlug(slug)) return shakeField(slugEl, 'That slug is reserved for the site. Choose another one.');
     if (!code || !/^[A-Z]{2,4}$/.test(code)) return shakeField(codeEl, 'Short code must be 2–4 letters (A–Z).');
     state.name = name; state.slug = slug; state.short_code = code;
     goStep(1);
@@ -498,6 +509,7 @@ function showResultModal(json, state, onCreated) {
       '<div class="modal-body">' +
         '<div class="result-block"><p class="result-ws-name">' + esc(name) + '</p>' +
           '<p class="result-ws-slug muted small">/' + esc(ws.slug || state.slug) + ' · ' + esc(ws.short_code || state.short_code) + '</p></div>' +
+        linkRow('Workspace sign-in page', location.origin + '/' + (ws.slug || state.slug), 'Sign in to ' + name + ': ') +
         part('admin', 'Admin link') +
         '<p class="wf-hint">Each link works once and lasts about an hour. If it expires, open the workspace and press Regenerate.</p>' +
       '</div>' +
@@ -562,7 +574,7 @@ async function openWorkspacePanel({ sb, id, onChanged }) {
         Object.keys(STATUS_LABEL).map((k) => '<option value="' + k + '"' + (ws.status === k ? ' selected' : '') + '>' + STATUS_LABEL[k] + '</option>').join('') +
       '</select></div>' +
     '<div class="result-block">' +
-      row('Slug', '/' + ws.slug) + row('Code', ws.short_code) +
+      row('Slug', '/' + ws.slug) + row('Sign-in page', location.host + '/' + ws.slug) + row('Code', ws.short_code) +
       row('Type', TYPE_LABEL[ws.type] || ws.type) + row('Plan', planText) +
     '</div>' +
     '<h4 class="panel-h">Roles</h4>' + rolesTableHTML(roles) +

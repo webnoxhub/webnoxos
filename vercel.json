@@ -1,5 +1,10 @@
 {
+  "redirects": [
+    { "source": "/master-signin", "destination": "/master-login", "permanent": false },
+    { "source": "/master-signin.html", "destination": "/master-login", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/master-signin", "destination": "/master-signin.html" }
+    { "source": "/master-login", "destination": "/master-signin.html" },
+    { "source": "/:slug([a-zA-Z0-9][a-zA-Z0-9-]{0,39})", "destination": "/login.html" }
   ]
 }

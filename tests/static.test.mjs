@@ -4,8 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const ROUTE = 'master-signin';
-const allowed = new Set(['master-signin.html', 'robots.txt']);
+const ROUTE = 'master-login';
+const allowed = new Set(['robots.txt']);
 let failed = 0;
 const check = (name, ok) => { console.log((ok ? 'PASS ' : 'FAIL ') + name); if (!ok) failed++; };
 
@@ -17,7 +17,7 @@ function walk(dir) {
 const files = walk(root);
 const leaks = files.filter(f => !allowed.has(path.relative(root, f).replace(/\\/g, '/'))
   && fs.readFileSync(f, 'utf8').includes(ROUTE));
-check('route string appears only in master-signin.html and robots.txt', leaks.length === 0);
+check('master route string appears only in robots.txt (no page links to it)', leaks.length === 0);
 
 const html = fs.readFileSync(path.join(root, 'master-signin.html'), 'utf8');
 check('title is "Sign in · Webnox OS"', html.includes('<title>Sign in · Webnox OS</title>'));
@@ -51,5 +51,17 @@ check('only the business sign-in uses localStorage', (js.match(/localStorage/g) 
 
 const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
 check('robots.txt disallows the route', robots.includes('Disallow: /' + ROUTE));
+
+// Home page: details, the way into a workspace, and no way to the master page
+check('home page keeps the invite/recovery forwarder', /type=\(invite\|recovery\)/.test(idx) && /error_code=/.test(idx));
+check('home page no longer jumps straight to the sign-in page', !/location\.replace\('\/login\.html'\)/.test(idx));
+check('home page has Join us and Already have a workspace', idx.includes('id="join"') && idx.includes('Already have a workspace') && idx.includes('id="wsForm"'));
+check('home page shows the logo and the animated vector', idx.includes('/logo.png') && idx.includes('id="lpArt"') && idx.includes('<animateMotion'));
+check('home page never mentions the master page', !/Master/i.test(idx) && !/master-(login|signin)/.test(idx));
+const land = fs.readFileSync(path.join(root, 'js', 'landing.js'), 'utf8');
+check('landing script sends people to /<slug> only after the workspace is confirmed', /location\.assign\('\/' \+ b\.slug\)/.test(land));
+check('landing script never references the master page', !/master/i.test(land));
+const authJs = fs.readFileSync(path.join(root, 'js', 'auth.js'), 'utf8');
+check('business sign-in reads the workspace from the address', /pathSlug/.test(authJs));
 
 process.exit(failed ? 1 : 0);

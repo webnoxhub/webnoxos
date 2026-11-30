@@ -1,5 +1,6 @@
 // POST /api/master/workspaces — create a new workspace
 // GET  /api/master/workspaces — list all workspaces (for the dashboard)
+import { isReservedSlug, SLUG_PATTERN } from '../../lib/slug-rules.js';
 import { requireMaster, send } from '../../lib/master-guard.js';
 import { createClient } from '@supabase/supabase-js';
 import { isEmail } from '../../lib/validate.js';
@@ -57,6 +58,8 @@ async function handleCreate(req, guard, res) {
   const errs = [];
   if (!name || !name.trim())       errs.push('name is required');
   if (!slug || !slug.trim())       errs.push('slug is required');
+  else if (!SLUG_PATTERN.test(slug.trim().toLowerCase())) errs.push('slug must be lowercase letters, numbers and hyphens (up to 40)');
+  else if (isReservedSlug(slug))   errs.push('that slug is reserved for the site, choose another');
   if (!short_code || !short_code.trim()) errs.push('short_code is required');
   if (type && !ALLOWED_TYPES.includes(type)) errs.push('invalid type');
   if (plan_cycle && !ALLOWED_CYCLES.includes(plan_cycle)) errs.push('invalid plan_cycle');

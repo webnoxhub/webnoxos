@@ -224,7 +224,9 @@ export async function initBusinessLogin() {
     set(v) { try { localStorage.setItem(LAST, v); } catch { /* private window */ } },
     clear() { try { localStorage.removeItem(LAST); } catch { /* ignore */ } },
   };
-  const urlSlug = (new URLSearchParams(location.search).get('w') || '').toLowerCase();
+  // The workspace comes from the address first (webnoxos.vercel.app/wh), then ?w=wh, then the one this browser used last.
+  const pathSlug = (/^\/([a-z0-9][a-z0-9-]{0,39})\/?$/i.exec(location.pathname) || [])[1] || '';
+  const urlSlug = (pathSlug || new URLSearchParams(location.search).get('w') || '').toLowerCase();
   const remembered = !urlSlug ? store.get() : '';
   const wslug = SLUG.test(urlSlug) ? urlSlug : (SLUG.test(remembered) ? remembered : '');
   if (wslug) {
@@ -234,8 +236,14 @@ export async function initBusinessLogin() {
           const t = document.getElementById('blTitle'); t.textContent = (b.logo_only ? 'Sign in' : 'Sign in to ' + b.name); document.title = 'Sign in · ' + b.name;
           applyBrand(b.name, b.logo_url, b.logo_only);
           const sw = document.getElementById('blSwitch');
-          if (sw) { sw.hidden = false; sw.addEventListener('click', () => { store.clear(); location.replace('/login.html'); }); }
+          if (sw) { sw.hidden = false; sw.addEventListener('click', () => { store.clear(); location.replace('/#workspace'); }); }
         } else if (remembered) store.clear();   // that workspace is gone: forget it
+        else if (pathSlug) {                    // an address that is not a workspace: say so, and offer the way back
+          noteEl.textContent = 'We could not find that workspace. Check the address, or look it up from the home page.';
+          noteEl.hidden = false;
+          const sw = document.getElementById('blSwitch');
+          if (sw) { sw.textContent = 'Find your workspace'; sw.hidden = false; sw.addEventListener('click', () => { location.replace('/#workspace'); }); }
+        }
       }).catch(() => { /* plain sign-in page */ });
   }
 

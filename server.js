@@ -25,8 +25,11 @@ if (!process.env.VERCEL) {
   }
 
   const pub = path.join(__dirname, 'public');
-  app.get('/master-signin', (_req, res) => res.sendFile(path.join(pub, 'master-signin.html')));
+  app.get('/master-login', (_req, res) => res.sendFile(path.join(pub, 'master-signin.html')));
+  app.get(['/master-signin', '/master-signin.html'], (_req, res) => res.redirect('/master-login'));
   app.use(express.static(pub));
+  // A workspace address (/wh) opens that workspace's sign-in page. Real files and /api were answered above.
+  app.get(/^\/([a-z0-9][a-z0-9-]{0,39})$/i, (_req, res) => res.sendFile(path.join(pub, 'login.html')));
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`Webnox OS running on http://localhost:${port}`));
 }

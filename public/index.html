@@ -2,27 +2,245 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Webnox OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Webnox OS · Run your whole business from one hub</title>
+  <meta name="description" content="Webnox OS gives every business its own private workspace for leads, clients, projects, tasks, finance, invoices and team work tracking.">
+  <meta name="theme-color" content="#0B1020">
+  <meta property="og:title" content="Webnox OS">
+  <meta property="og:description" content="One private workspace for leads, clients, projects, tasks, finance and your team.">
+  <meta property="og:image" content="/logo.png?v=2">
   <link rel="icon" href="/favicon.png?v=2" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+  <script>document.documentElement.classList.add('lp-js');</script>
   <script>
     // Supabase sends invite and reset links to the Site URL with the token in the
     // address bar hash. Forward those, and only those, to the password page.
     (function () {
       var h = location.hash || '';
-      if (/type=(invite|recovery)/.test(h) || /error_code=/.test(h)) {
-        location.replace('/set-password.html' + h);
-      } else {
-        location.replace('/login.html');
-      }
+      if (/type=(invite|recovery)/.test(h) || /error_code=/.test(h)) location.replace('/set-password.html' + h);
     })();
   </script>
-  <style>
-    body{margin:0;min-height:100dvh;display:grid;place-items:center;font:500 16px/1.4 system-ui,sans-serif;background:#F8FAFC;color:#0F172A}
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/landing.css">
 </head>
-<body>
-  <p>Webnox OS is being built.</p>
+<body class="lp">
+  <canvas id="lpNet" class="lp-net" aria-hidden="true"></canvas>
+  <div class="lp-glow lp-glow-a" aria-hidden="true"></div>
+  <div class="lp-glow lp-glow-b" aria-hidden="true"></div>
+
+  <header class="lp-nav" id="top">
+    <a class="lp-brand" href="/" aria-label="Webnox OS home">
+      <img src="/logo.png?v=2" alt="" height="32">
+      <span>Webnox OS</span>
+    </a>
+    <nav class="lp-links" aria-label="Page sections">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#join">Join us</a>
+    </nav>
+    <button class="lp-btn lp-btn-ghost" type="button" data-open-ws>Already have a workspace</button>
+  </header>
+
+  <main>
+    <section class="lp-hero">
+      <div class="lp-hero-copy">
+        <span class="lp-pill lp-rise" style="--d:0s"><i></i>Business operating system</span>
+        <h1 class="lp-rise" style="--d:.08s">Run your whole business from <span class="lp-grad">one hub</span>.</h1>
+        <p class="lp-lead lp-rise" style="--d:.16s">Webnox OS gives every business its own private workspace. Capture leads, manage clients and projects, plan work with your team, track time and keep your money in order, all in one place.</p>
+        <div class="lp-cta lp-rise" style="--d:.24s">
+          <a class="lp-btn lp-btn-primary" href="#join">Join us <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button class="lp-btn lp-btn-line" type="button" data-open-ws>I already have a workspace</button>
+        </div>
+        <ul class="lp-points lp-rise" style="--d:.32s">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Your own private workspace and web address</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Roles and permissions for every team member</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Light and dark mode, works on phone and desktop</li>
+        </ul>
+      </div>
+
+      <div class="lp-art lp-rise" style="--d:.2s" aria-hidden="true">
+        <svg id="lpArt" viewBox="0 0 560 480" role="img" focusable="false">
+          <defs>
+            <linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
+            <linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D946EF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient>
+            <linearGradient id="gC" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+            <linearGradient id="gBar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
+            <radialGradient id="gBlob" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".45"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
+            <filter id="fShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".45"/></filter>
+          </defs>
+
+          <circle class="a-blob" cx="280" cy="240" r="215" fill="url(#gBlob)"/>
+          <ellipse class="a-ring" cx="280" cy="250" rx="248" ry="150" fill="none" stroke="rgba(167,139,250,.35)" stroke-width="1.2" stroke-dasharray="3 9"/>
+          <circle r="6" fill="#22D3EE"><animateMotion dur="14s" repeatCount="indefinite" path="M32 250 a248 150 0 1 0 496 0 a248 150 0 1 0 -496 0"/></circle>
+          <circle r="4" fill="#D946EF"><animateMotion dur="19s" repeatCount="indefinite" begin="-6s" path="M528 250 a248 150 0 1 0 -496 0 a248 150 0 1 0 496 0"/></circle>
+
+          <!-- dashboard -->
+          <g filter="url(#fShadow)">
+            <rect x="92" y="86" width="372" height="276" rx="22" fill="#121A31" stroke="rgba(255,255,255,.1)"/>
+          </g>
+          <circle cx="118" cy="110" r="5" fill="#F87171"/><circle cx="136" cy="110" r="5" fill="#FBBF24"/><circle cx="154" cy="110" r="5" fill="#34D399"/>
+          <rect x="112" y="136" width="58" height="10" rx="5" fill="#26324F"/>
+          <rect x="112" y="160" width="46" height="8" rx="4" fill="#1D2742"/>
+          <rect x="112" y="178" width="52" height="8" rx="4" fill="#1D2742"/>
+          <rect x="112" y="196" width="40" height="8" rx="4" fill="#1D2742"/>
+          <rect x="112" y="214" width="50" height="8" rx="4" fill="#1D2742"/>
+
+          <rect x="190" y="132" width="86" height="52" rx="12" fill="#1A2440"/>
+          <rect x="204" y="146" width="34" height="7" rx="3.5" fill="#33425F"/>
+          <rect x="204" y="162" width="52" height="11" rx="5.5" fill="url(#gA)"/>
+          <rect x="286" y="132" width="86" height="52" rx="12" fill="#1A2440"/>
+          <rect x="300" y="146" width="30" height="7" rx="3.5" fill="#33425F"/>
+          <rect x="300" y="162" width="46" height="11" rx="5.5" fill="url(#gB)"/>
+          <rect x="382" y="132" width="64" height="52" rx="12" fill="#1A2440"/>
+          <rect x="394" y="146" width="26" height="7" rx="3.5" fill="#33425F"/>
+          <rect x="394" y="162" width="40" height="11" rx="5.5" fill="url(#gC)"/>
+
+          <rect x="190" y="198" width="256" height="146" rx="14" fill="#16203A"/>
+          <g class="a-bars">
+            <rect class="a-bar" style="--i:0" x="208" y="288" width="22" height="42" rx="6" fill="url(#gBar)"/>
+            <rect class="a-bar" style="--i:1" x="240" y="262" width="22" height="68" rx="6" fill="url(#gBar)"/>
+            <rect class="a-bar" style="--i:2" x="272" y="276" width="22" height="54" rx="6" fill="url(#gBar)"/>
+            <rect class="a-bar" style="--i:3" x="304" y="238" width="22" height="92" rx="6" fill="url(#gBar)"/>
+            <rect class="a-bar" style="--i:4" x="336" y="250" width="22" height="80" rx="6" fill="url(#gBar)"/>
+            <rect class="a-bar" style="--i:5" x="368" y="218" width="22" height="112" rx="6" fill="url(#gBar)"/>
+            <rect class="a-bar" style="--i:6" x="400" y="230" width="22" height="100" rx="6" fill="url(#gBar)"/>
+          </g>
+          <path class="a-line" d="M208 276 C 236 252, 252 270, 283 250 S 330 222, 347 232 S 392 196, 421 206" fill="none" stroke="#22D3EE" stroke-width="3.2" stroke-linecap="round" pathLength="1"/>
+          <circle class="a-dot" cx="421" cy="206" r="5.5" fill="#22D3EE"/>
+
+          <!-- floating: task done -->
+          <g class="a-float" style="--t:5.2s;--s:0s" filter="url(#fShadow)">
+            <rect x="372" y="44" width="152" height="62" rx="16" fill="#1B2644" stroke="rgba(255,255,255,.12)"/>
+            <circle cx="400" cy="75" r="14" fill="#16A34A"/><path d="M393 75.5l5 5 9-10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="424" y="63" width="74" height="8" rx="4" fill="#E8EDF5"/>
+            <rect x="424" y="80" width="48" height="7" rx="3.5" fill="#5B6A88"/>
+          </g>
+          <!-- floating: growth -->
+          <g class="a-float" style="--t:6.4s;--s:-2s" filter="url(#fShadow)">
+            <rect x="34" y="296" width="150" height="70" rx="16" fill="#1B2644" stroke="rgba(255,255,255,.12)"/>
+            <text x="52" y="324" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#8C9AB0">Revenue this month</text>
+            <text x="52" y="351" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="22" font-weight="800" fill="#fff">+24%</text>
+            <path d="M126 349l14-14 10 9 14-17" fill="none" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- floating: team -->
+          <g class="a-float" style="--t:5.8s;--s:-3.4s" filter="url(#fShadow)">
+            <rect x="388" y="330" width="146" height="64" rx="16" fill="#1B2644" stroke="rgba(255,255,255,.12)"/>
+            <circle cx="412" cy="356" r="13" fill="url(#gA)"/><text x="412" y="360.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#fff">HG</text>
+            <circle cx="440" cy="356" r="13" fill="url(#gB)"/><text x="440" y="360.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#fff">TK</text>
+            <circle cx="468" cy="356" r="13" fill="url(#gC)"/><text x="468" y="360.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#fff">NK</text>
+            <circle class="a-live" cx="405" cy="380" r="4" fill="#34D399"/>
+            <text x="414" y="384" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#8C9AB0">3 people active now</text>
+          </g>
+          <!-- floating: logo badge -->
+          <g class="a-float" style="--t:7s;--s:-1s" filter="url(#fShadow)">
+            <rect x="36" y="64" width="92" height="72" rx="18" fill="#1B2644" stroke="rgba(255,255,255,.12)"/>
+            <image href="/logo.png?v=2" x="52" y="78" width="60" height="44" preserveAspectRatio="xMidYMid meet"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="lp-sec" id="features">
+      <div class="lp-head lp-reveal">
+        <span class="lp-kicker">What you get</span>
+        <h2>Everything your team uses every day</h2>
+        <p>One workspace replaces the pile of sheets, chats and tools. Each part talks to the others.</p>
+      </div>
+      <div class="lp-grid">
+        <article class="lp-card lp-reveal" style="--d:0s">
+          <span class="lp-ic" style="--c:#8B5CF6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></span>
+          <h3>Leads and clients</h3>
+          <p>Collect leads from a public form, move them through your stages and turn won leads into clients with one click.</p>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.06s">
+          <span class="lp-ic" style="--c:#22D3EE"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+          <h3>Projects and tasks</h3>
+          <p>Plan projects, assign work by role, ask for approvals and run a timer on every task.</p>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.12s">
+          <span class="lp-ic" style="--c:#D946EF"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg></span>
+          <h3>ToDo boards and planner</h3>
+          <p>Trello style boards with checklists, files and comments, plus one shared calendar for events and tasks.</p>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.18s">
+          <span class="lp-ic" style="--c:#34D399"><svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c-.7-1.4-2.4-2-4.5-2-2.6 0-4.3 1.1-4.3 3s1.7 2.6 4.3 3.1 4.5 1.1 4.5 3.1-1.8 3.1-4.5 3.1c-2.3 0-4-.8-4.8-2.2"/></svg></span>
+          <h3>Finance and invoices</h3>
+          <p>Track income, expenses and investments in your own currency, and send clean, professional invoices.</p>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.24s">
+          <span class="lp-ic" style="--c:#F59E0B"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></span>
+          <h3>Team and permissions</h3>
+          <p>Give each person the roles they need. Admins decide who can see, edit and delete in every area.</p>
+        </article>
+        <article class="lp-card lp-reveal" style="--d:.3s">
+          <span class="lp-ic" style="--c:#60A5FA"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <h3>Tracking and alerts</h3>
+          <p>See who is active right now, review work time, and get notified in the app and by email when something needs you.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="lp-sec lp-sec-alt" id="how">
+      <div class="lp-head lp-reveal">
+        <span class="lp-kicker">How it works</span>
+        <h2>From sign up to running in three steps</h2>
+      </div>
+      <ol class="lp-steps">
+        <li class="lp-step lp-reveal" style="--d:0s"><b>1</b><h3>We set up your workspace</h3><p>You get a private space with your own address, like <span class="lp-addr" data-addr>webnoxos.vercel.app/yourname</span>.</p></li>
+        <li class="lp-step lp-reveal" style="--d:.1s"><b>2</b><h3>Invite your team</h3><p>Add people, choose their roles and send each one a link to set their own password.</p></li>
+        <li class="lp-step lp-reveal" style="--d:.2s"><b>3</b><h3>Run everything in one place</h3><p>Leads, clients, projects, tasks, money and time all live together, so nothing falls through.</p></li>
+      </ol>
+    </section>
+
+    <section class="lp-sec" id="join">
+      <div class="lp-join lp-reveal">
+        <div class="lp-join-copy">
+          <span class="lp-kicker">Join us</span>
+          <h2>Want a workspace for your business?</h2>
+          <p>Tell us a little about your business and what you need. We will set up your workspace and send your team their sign in links.</p>
+          <p class="lp-join-alt">Already part of a workspace? <button class="lp-linkbtn" type="button" data-open-ws>Enter your workspace</button></p>
+        </div>
+        <form class="lp-form" id="joinForm" novalidate>
+          <label for="jName">Your name</label>
+          <input id="jName" class="lp-input" maxlength="80" autocomplete="name" placeholder="Your full name">
+          <label for="jBiz">Business and what you need</label>
+          <textarea id="jBiz" class="lp-input" rows="3" maxlength="400" placeholder="For example: a small marketing agency with 8 people, we want to manage leads and projects"></textarea>
+          <p class="lp-form-err" id="joinErr" role="alert" hidden></p>
+          <div class="lp-form-btns">
+            <button class="lp-btn lp-btn-primary" type="submit" data-via="wa" id="joinWa">Message us on WhatsApp</button>
+            <button class="lp-btn lp-btn-line" type="submit" data-via="mail" id="joinMail">Email us</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-foot">
+    <div class="lp-foot-in">
+      <a class="lp-brand" href="#top"><img src="/logo.png?v=2" alt="" height="26"><span>Webnox OS</span></a>
+      <p>© 2026 Powered by Webnox OS. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Enter your workspace -->
+  <div class="lp-dlg" id="wsDlg" hidden>
+    <div class="lp-dlg-card" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
+      <button class="lp-dlg-x" type="button" id="wsClose" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <img class="lp-dlg-logo" src="/logo.png?v=2" alt="" height="44">
+      <h2 id="wsTitle">Enter your workspace</h2>
+      <p>Type your workspace name. It is the last part of your workspace link.</p>
+      <button class="lp-last" type="button" id="wsLast" hidden></button>
+      <form id="wsForm" novalidate autocomplete="off">
+        <label for="wsSlug">Workspace name</label>
+        <div class="lp-slug"><span id="wsHost">webnoxos.vercel.app/</span><input id="wsSlug" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="yourname"></div>
+        <p class="lp-form-err" id="wsErr" role="alert" hidden></p>
+        <button class="lp-btn lp-btn-primary lp-block" type="submit" id="wsGo"><span>Enter your workspace</span><i class="lp-spin" aria-hidden="true"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/js/landing.js"></script>
 </body>
 </html>
