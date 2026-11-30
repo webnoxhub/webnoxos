@@ -9,34 +9,61 @@ import { COLORS, COLOR_KEYS, PRIORITIES, allPeople, av, nameOf, me, canRemove, a
 const BUCKET = 'todo-files';
 const MAX_BYTES = 20 * 1048576;
 
+// The card with its board and the board's lists in one request. If that combined request is ever refused, ask for the pieces one by one.
+async function loadCardRow(cardId) {
+  try {
+    return await q(supabase.from('todo_cards').select('*, board:todo_boards(id, name, lists:todo_lists(id, name, pos))').eq('id', cardId).maybeSingle());
+  } catch {
+    const c = await q(supabase.from('todo_cards').select('*').eq('id', cardId).maybeSingle());
+    if (!c) return null;
+    const [b, ls] = await Promise.all([
+      q(supabase.from('todo_boards').select('id, name').eq('id', c.board_id).maybeSingle()),
+      q(supabase.from('todo_lists').select('id, name, pos').eq('board_id', c.board_id).order('pos')),
+    ]);
+    return { ...c, board: b ? { ...b, lists: ls } : null };
+  }
+}
+
 // openCard(id, { onChange }) — onChange runs once when the window closes after something was edited.
 export async function openCard(cardId, { onChange } = {}) {
   let card, board, lists, assigned, checklists, items, comments, files;
+  let changed = false; let draft = ''; let closed = false; let ready = false;
+
+  // The window opens at once with a placeholder, then everything loads in a single round trip.
+  const m = openModal({
+    title: `<input id="tc-title" class="tc-title" maxlength="300" value="" placeholder="Loading card" aria-label="Card title" disabled>`,
+    subtitle: '&nbsp;',
+    body: `<div class="loading-block"><div class="skeleton"></div><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:85%"></div></div>`,
+    foot: `<span class="tc-foot-note">Ticks, people and dates save as you click. Press Save to finish.</span><button class="btn" data-act="close-card">Close</button><button class="btn btn-primary" data-act="save-card" disabled>${icon('check', 14)}Save</button>`,
+    wide: true,
+    onClose: () => { closed = true; setTimeout(() => { if (changed) onChange?.(); }, 300); },
+  });
+  m.classList.add('todo-modal');
+  const body = m.querySelector('.modal-body');
+
   try {
-    card = await q(supabase.from('todo_cards').select('*').eq('id', cardId).maybeSingle());
-    if (!card) { toast('That card is no longer there.', 'error'); onChange?.(); return; }
-    [board, lists, assigned, checklists, items, comments, files] = await Promise.all([
-      q(supabase.from('todo_boards').select('id, name').eq('id', card.board_id).maybeSingle()),
-      q(supabase.from('todo_lists').select('id, name, pos').eq('board_id', card.board_id).order('pos')),
+    const [c, mem, cls, its, cms, fls] = await Promise.all([
+      loadCardRow(cardId),
       q(supabase.from('todo_card_members').select('user_id').eq('card_id', cardId)),
       q(supabase.from('todo_checklists').select('*').eq('card_id', cardId).order('pos')),
       q(supabase.from('todo_check_items').select('*').eq('card_id', cardId).order('pos')),
       q(supabase.from('todo_comments').select('*').eq('card_id', cardId).order('created_at')),
       q(supabase.from('todo_files').select('*').eq('card_id', cardId).order('created_at')),
     ]);
-  } catch (e) { toast(e.message, 'error'); return; }
-  assigned = new Set(assigned.map((r) => r.user_id));
+    if (closed) return;
+    if (!c) { toast('That card is no longer there.', 'error'); m.close(); onChange?.(); return; }
+    const { board: b, ...row } = c;
+    card = row; board = b ? { id: b.id, name: b.name } : null;
+    lists = [...(b?.lists || [])].sort((x, y) => (x.pos || 0) - (y.pos || 0));
+    assigned = new Set(mem.map((r) => r.user_id));
+    checklists = cls; items = its; comments = cms; files = fls;
+  } catch (e) { toast(e.message, 'error'); if (!closed) m.close(); return; }
 
-  let changed = false; let draft = ''; let closed = false;
-  const m = openModal({
-    title: `<input id="tc-title" class="tc-title" maxlength="300" value="${esc(card.title)}" aria-label="Card title">`,
-    subtitle: `on ${esc(board?.name || 'board')}`,
-    body: '', wide: true,
-    foot: `<span class="tc-foot-note">Ticks, people and dates save as you click. Press Save to finish.</span><button class="btn" data-act="close-card">Close</button><button class="btn btn-primary" data-act="save-card">${icon('check', 14)}Save</button>`,
-    onClose: () => { closed = true; setTimeout(() => { if (changed) onChange?.(); }, 300); },
-  });
-  m.classList.add('todo-modal');
-  const body = m.querySelector('.modal-body');
+  const titleIn = m.querySelector('#tc-title');
+  titleIn.value = card.title; titleIn.disabled = false; titleIn.removeAttribute('placeholder');
+  m.querySelector('.sub').textContent = `on ${board?.name || 'board'}`;
+  m.querySelector('[data-act="save-card"]').disabled = false;
+  ready = true;
 
   const fail = (e) => { toast(e.message || String(e), 'error'); };
   async function run(fn) { try { await fn(); changed = true; return true; } catch (e) { fail(e); return false; } }
@@ -132,13 +159,16 @@ export async function openCard(cardId, { onChange } = {}) {
 
   // --- typing fields save when you leave them ---
   m.addEventListener('input', (e) => {
+    if (!ready) return;
     if (e.target.id === 'tc-desc') card.description = e.target.value;
     if (e.target.id === 'tc-comment') draft = e.target.value;
   });
   m.addEventListener('focusout', (e) => {
+    if (!ready) return;
     if (e.target.id === 'tc-title' || e.target.id === 'tc-desc') flush();
   });
   m.addEventListener('keydown', (e) => {
+    if (!ready) return;
     if (e.target.id === 'tc-title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
     if (e.target.id === 'tc-comment' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); m.querySelector('[data-act="comment"]')?.click(); }
     const ni = e.target.closest?.('[data-newitem]');
@@ -156,6 +186,7 @@ export async function openCard(cardId, { onChange } = {}) {
 
   // --- changes on the side panel and the checklist ticks ---
   m.addEventListener('change', async (e) => {
+    if (!ready) return;
     const t = e.target;
     if (t.id === 'tc-done') { await save({ done: t.checked }); if (t.checked) popSel = '#tc-done'; return paint(); }
     if (t.id === 'tc-list') { await save({ list_id: Number(t.value), pos: 1e9 }); return; }
@@ -201,6 +232,7 @@ export async function openCard(cardId, { onChange } = {}) {
 
   // --- buttons ---
   m.addEventListener('click', async (e) => {
+    if (!ready && !e.target.closest('[data-act="close-card"]')) return;
     const lab = e.target.closest('[data-label]');
     if (lab) {
       const k = lab.dataset.label;
