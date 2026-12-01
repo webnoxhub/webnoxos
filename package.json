@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node --env-file=.env server.js",
     "start": "node server.js",
-    "test": "node tests/static.test.mjs && node tests/validate.test.mjs && node tests/team.test.mjs && node tests/delete.test.mjs && node tests/guard.test.mjs && node tests/db.test.mjs && node tests/eco-core.test.mjs && node tests/master-people.test.mjs && node tests/leads-clients.test.mjs && node tests/projects.test.mjs && node tests/finance.test.mjs && node tests/master-finance.test.mjs && node tests/billing.test.mjs && node tests/public-form.test.mjs && node tests/todo.test.mjs && node tests/recur.test.mjs && node tests/theme.test.mjs && node tests/notify-email.test.mjs && node tests/slug.test.mjs",
+    "test": "node tests/static.test.mjs && node tests/validate.test.mjs && node tests/team.test.mjs && node tests/delete.test.mjs && node tests/guard.test.mjs && node tests/db.test.mjs && node tests/eco-core.test.mjs && node tests/master-people.test.mjs && node tests/leads-clients.test.mjs && node tests/projects.test.mjs && node tests/finance.test.mjs && node tests/master-finance.test.mjs && node tests/billing.test.mjs && node tests/public-form.test.mjs && node tests/todo.test.mjs && node tests/recur.test.mjs && node tests/theme.test.mjs && node tests/notify-email.test.mjs && node tests/slug.test.mjs && node tests/away.test.mjs",
     "test:static": "node tests/static.test.mjs",
     "test:db": "node tests/db.test.mjs && node tests/eco-core.test.mjs",
     "test:eco": "node tests/eco-core.test.mjs",
@@ -19,6 +19,7 @@
     "test:billing": "node tests/billing.test.mjs",
     "test:email": "node tests/notify-email.test.mjs",
     "test:slug": "node tests/slug.test.mjs",
+    "test:away": "node tests/away.test.mjs",
     "test:todo": "node tests/todo.test.mjs && node tests/recur.test.mjs && node tests/theme.test.mjs"
   },
   "dependencies": {

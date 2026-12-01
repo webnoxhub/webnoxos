@@ -10,6 +10,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="/css/auth.css">
+  <script>
+    // If a workspace is known (address, ?w= or last used), keep the brand block hidden until its own logo is ready, so the Webnox logo never flashes first.
+    (function () {
+      try {
+        var m = /^\/([a-z0-9][a-z0-9-]{0,39})\/?$/i.exec(location.pathname);
+        var w = (m && m[1]) || new URLSearchParams(location.search).get('w') || localStorage.getItem('webnox_last_workspace') || '';
+        if (/^[a-z0-9-]{1,40}$/i.test(w)) {
+          document.documentElement.classList.add('bl-pending');
+          setTimeout(function () { document.documentElement.classList.remove('bl-pending'); }, 5000);
+        }
+      } catch (e) { /* show the page as it is */ }
+    })();
+  </script>
 </head>
 <body class="bl-body">
   <div class="bl-split">

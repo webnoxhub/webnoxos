@@ -200,6 +200,7 @@ export async function initSetPassword() {
 // ---------------------------------------------------------------------------
 const MESSAGES = {
   noprofile: 'Ask your admin to add you.',
+  away: 'You were signed out because you were away for a while. Sign in again.',
   inactive: 'Your account is not active.',
   closed: 'This workspace is closed.',
 };
@@ -229,22 +230,36 @@ export async function initBusinessLogin() {
   const urlSlug = (pathSlug || new URLSearchParams(location.search).get('w') || '').toLowerCase();
   const remembered = !urlSlug ? store.get() : '';
   const wslug = SLUG.test(urlSlug) ? urlSlug : (SLUG.test(remembered) ? remembered : '');
+  const reveal = () => document.documentElement.classList.remove('bl-pending');
+  const CKEY = 'webnox_brand_' + wslug;
   if (wslug) {
+    // Same workspace as last time: show its logo and name at once, then check with the server.
+    try {
+      const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
+      if (c && c.name) {
+        document.getElementById('blTitle').textContent = (c.logo_only ? 'Sign in' : 'Sign in to ' + c.name); document.title = 'Sign in · ' + c.name;
+        applyBrand(c.name, c.logo_url, c.logo_only);
+        reveal();
+      }
+    } catch { /* no cache */ }
     fetch('/api/public/workspace-brand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: wslug }) })
       .then((r) => r.json()).then((b) => {
         if (b && b.name) {
           const t = document.getElementById('blTitle'); t.textContent = (b.logo_only ? 'Sign in' : 'Sign in to ' + b.name); document.title = 'Sign in · ' + b.name;
           applyBrand(b.name, b.logo_url, b.logo_only);
+          reveal();
+          try { localStorage.setItem(CKEY, JSON.stringify({ name: b.name, logo_url: b.logo_url, logo_only: b.logo_only })); } catch { /* too big or private window */ }
           const sw = document.getElementById('blSwitch');
           if (sw) { sw.hidden = false; sw.addEventListener('click', () => { store.clear(); location.replace('/#workspace'); }); }
-        } else if (remembered) store.clear();   // that workspace is gone: forget it
-        else if (pathSlug) {                    // an address that is not a workspace: say so, and offer the way back
+        } else if (remembered) { store.clear(); reveal(); }   // that workspace is gone: forget it
+        else if (pathSlug) {
+          reveal(); try { localStorage.removeItem(CKEY); } catch { /* ignore */ }                    // an address that is not a workspace: say so, and offer the way back
           noteEl.textContent = 'We could not find that workspace. Check the address, or look it up from the home page.';
           noteEl.hidden = false;
           const sw = document.getElementById('blSwitch');
           if (sw) { sw.textContent = 'Find your workspace'; sw.hidden = false; sw.addEventListener('click', () => { location.replace('/#workspace'); }); }
-        }
-      }).catch(() => { /* plain sign-in page */ });
+        } else reveal();
+      }).catch(() => { reveal(); /* plain sign-in page */ });
   }
 
   const code = new URLSearchParams(location.search).get('m');

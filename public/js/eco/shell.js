@@ -8,6 +8,7 @@ import { startTracking, endTracking } from './tracker.js';
 import { currentTheme, toggleTheme } from './theme.js';
 import { refreshTimer, mountTimerPill } from './timer.js';
 import { esc, icon, avatar, fullName, closeDrawer, ROLE_ICONS, toast } from './ui.js';
+import { watchAway } from '/js/away-logout.js';
 
 // Pages that exist so far. Each phase adds its pages here.
 const READY = new Set(['admin-dashboard', 'member-home', 'team', 'tasks', 'my-tasks', 'tracking', 'logins', 'logs', 'my-activity', 'profile', 'settings', 'leads', 'clients', 'projects', 'finance', 'permissions', 'billing', 'todo']);
@@ -121,6 +122,13 @@ export async function start({ profile: boot, workspace, held = false }) {
 
   supabase.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_OUT' && !signingOut) location.replace(loginUrl());
+  });
+  // away from this tab for a long time: sign out
+  watchAway(async () => {
+    signingOut = true;
+    try { await endTracking(); } catch { /* ignore */ }
+    try { await supabase.auth.signOut(); } catch { /* ignore */ }
+    location.replace(loginUrl() + (state.workspace?.slug ? '&' : '?') + 'm=away');
   });
   window.addEventListener('ehos:account-inactive', async () => {
     signingOut = true;

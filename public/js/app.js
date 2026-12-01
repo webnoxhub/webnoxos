@@ -2,6 +2,7 @@
 import { getClient } from '/js/supabase.js';
 import { esc, icon, toast } from '/js/ui.js';
 import { initTheme } from '/js/eco/theme.js';
+import { watchAway } from '/js/away-logout.js';
 
 const LOGIN = '/login.html';
 const NAV = [
@@ -150,6 +151,7 @@ function mountShell(sb, prof, cfg) {
   document.addEventListener('click', () => setMenu(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMenu(false); closeNav(); } });
   document.getElementById('signout').addEventListener('click', () => signOut(sb));
+  watchAway(async () => { try { await sb.auth.signOut(); } catch { /* ignore */ } location.replace(LOGIN + '?m=away'); });
   document.getElementById('myProfile').addEventListener('click', () => { setMenu(false); import('/js/profile.js').then((m) => m.openProfile(sb, prof, cfg.ws ? cfg.ws.name : cfg.brand)); });
   document.getElementById('myPass').addEventListener('click', () => { setMenu(false); import('/js/profile.js').then((m) => m.openPassword(sb)); });
   const chLogo = document.getElementById('chLogo');
