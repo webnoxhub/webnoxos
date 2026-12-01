@@ -20,7 +20,7 @@ const sql = fs.readFileSync(path.join(root, 'supabase', '20261201_slugs.sql'), '
 const inSql = [...sql.match(/array\[([\s\S]*?)\]/)[1].matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]);
 check('SQL reserved list equals the JS list', JSON.stringify([...inSql].sort()) === JSON.stringify([...RESERVED_SLUGS].sort()));
 const schema = fs.readFileSync(path.join(root, 'supabase', 'schema.sql'), 'utf8');
-check('schema.sql ends with the reserved slug function', schema.trimEnd().endsWith(sql.trimEnd()));
+check('schema.sql carries the reserved slug function (PART 21)', schema.includes(sql.trim()));
 
 // the trigger itself
 const db = new PGlite();

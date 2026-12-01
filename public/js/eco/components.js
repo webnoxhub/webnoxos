@@ -116,6 +116,7 @@ export const EVENT_LABELS = {
   investment_added: 'Investment added', investment_deleted: 'Investment deleted',
   project_created: 'Project created', project_pm_assigned: 'PM assigned', project_status_changed: 'Project updated', project_deleted: 'Project deleted',
   project_member_added: 'Added to project', project_member_requested: 'Approval asked', project_member_approved: 'Approved', project_member_rejected: 'Not approved',
+  work_target_missed: 'Daily target missed',
   project_member_cancelled: 'Request cancelled', project_member_removed: 'Removed from project', requirement_added: 'Requirement added', requirement_done: 'Requirement met',
 };
 export const EVENT_GROUPS = [
@@ -126,6 +127,7 @@ export const EVENT_GROUPS = [
   ['Leads & clients', ['lead_created', 'lead_status_changed', 'lead_won', 'lead_lost', 'lead_converted', 'lead_deleted', 'client_agent_added', 'client_agent_removed', 'client_created', 'client_pm_assigned', 'client_status_changed', 'client_deleted', 'file_uploaded', 'file_deleted']],
   ['Projects', ['project_created', 'project_pm_assigned', 'project_status_changed', 'project_deleted', 'project_member_added', 'project_member_requested', 'project_member_approved', 'project_member_rejected', 'project_member_cancelled', 'project_member_removed', 'requirement_added', 'requirement_done']],
   ['Finance', ['invoice_created', 'invoice_paid', 'invoice_updated', 'invoice_deleted', 'expense_added', 'expense_updated', 'expense_deleted', 'recurring_added', 'recurring_deleted', 'recurring_paid', 'recurring_skipped', 'investment_added', 'investment_deleted']],
+  ['Work time', ['work_target_missed']],
   ['Settings', ['settings_changed', 'permission_changed', 'admin_provisioned']],
 ];
 const evClass = (a) => a.startsWith('task_') || a === 'revision_requested' ? 'task' : a.startsWith('timer_') ? 'timer'

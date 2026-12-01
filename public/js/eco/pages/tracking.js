@@ -47,6 +47,23 @@ export async function render({ el, params, route }) {
   const nameOf = (id) => (id === state.profile.id ? fullName(state.profile) : fullName(members.find((m) => m.id === id)));
   const codeOf = (id) => (id === state.profile.id ? state.profile.employee_code : members.find((m) => m.id === id)?.employee_code || '');
 
+  // ---- daily target (workspace setting, 2 hours by default; the Admin has none) ----
+  const TARGET = Math.round(Number(state.settings?.daily_target_minutes ?? 120) * 60);
+  const subjOf = (id) => (id === state.profile.id ? state.profile : members.find((m) => m.id === id));
+  // days of [from, to] that count for this person: after the day they joined, and not in the future
+  const targetDays = (subj, from, to) => {
+    if (!TARGET || !subj || subj.account_type === 'admin') return [];
+    const first = subj.created_at ? addDays(localDate(subj.created_at), 1) : from;
+    const a = from > first ? from : first, b = to < today ? to : today;
+    return a > b ? [] : eachDay(a, b);
+  };
+  const fmtDiff = (sec) => {
+    const r = Math.round(sec);
+    if (r >= 0) return `<b style="color:var(--success)">+${fmtDuration(r)}</b>`;
+    return `<b style="color:var(--error)">\u2212${fmtDuration(-r)}</b>`;
+  };
+  const plainDiff = (sec) => { const r = Math.round(sec); return (r >= 0 ? '+' : '\u2212') + fmtDuration(Math.abs(r)); };
+
   async function load() {
     const { from, to } = periodRange(period);
     if (daysBetween(from, to) > 366) throw new Error('Pick a range of up to one year.');
@@ -81,6 +98,9 @@ export async function render({ el, params, route }) {
     const { from, to, single, daily, byTask, tasks, timeline } = last;
     const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
     const ts = taskStats(tasks, from, to, member || null);
+    const one = subjOf(self ? state.profile.id : member);
+    const oneDays = member || self ? targetDays(one, from, to) : [];
+    const oneDiff = oneDays.length ? daily.filter((r) => oneDays.includes(r.day)).reduce((a, r) => a + r.active_seconds, 0) - oneDays.length * TARGET : 0;
     const tot = {
       session: sum(daily, 'session_seconds'), active: sum(daily, 'active_seconds'), idle: sum(daily, 'idle_seconds'),
       timer: sum(daily, 'timer_seconds'), sessions: sum(daily, 'sessions'),
@@ -128,19 +148,22 @@ export async function render({ el, params, route }) {
         return { m, session: sum(r, 'session_seconds'), active: sum(r, 'active_seconds'), idle: sum(r, 'idle_seconds'), timer: sum(r, 'timer_seconds'), sessions: sum(r, 'sessions'), t: taskStats(tasks, from, to, m.id) };
       }).filter((x) => x.session || x.timer || x.t.pending || x.t.assigned || x.m.status === 'active')
         .sort((a, b) => b.active - a.active || b.timer - a.timer);
+      rows.forEach((x) => { x.target = targetDays(x.m, from, to).length * TARGET; x.diff = x.active - x.target; });
+      const sumTarget = rows.reduce((a, x) => a + x.target, 0), sumDiff = rows.reduce((a, x) => a + x.diff, 0);
       byMember = `
         <section class="panel" style="margin-top:20px">
           <div class="panel-head"><div><h2>By member</h2><p>Click a row to see one person's days.</p></div></div>
           <div class="table-wrap">${rows.length ? `<table class="table">
-            <thead><tr><th>Member</th><th class="r">Sessions</th><th class="r">Signed in</th><th class="r">Active</th><th class="r">Idle</th><th class="r">Active %</th><th class="r">Task timer</th><th class="r">Assigned</th><th class="r">Completed</th><th class="r">Pending</th><th class="r">Overdue</th></tr></thead>
+            <thead><tr><th>Member</th><th class="r">Sessions</th><th class="r">Signed in</th><th class="r">Active</th><th class="r">Idle</th><th class="r">Active %</th><th class="r" title="Daily target for the days in this period">Target</th><th class="r" title="Active time minus target. + means extra time.">Over / short</th><th class="r">Task timer</th><th class="r">Assigned</th><th class="r">Completed</th><th class="r">Pending</th><th class="r">Overdue</th></tr></thead>
             <tbody>${rows.map((x) => `<tr class="clickable" data-member="${x.m.id}">
               <td>${`<div class="who">${avatar(x.m, 'sm')}<span class="name">${esc(fullName(x.m))}</span></div>`}</td>
               <td class="r">${x.sessions}</td><td class="r">${fmtDuration(x.session)}</td><td class="r"><b>${fmtDuration(x.active)}</b></td>
               <td class="r">${fmtDuration(x.idle)}</td><td class="r muted">${x.session ? Math.round((x.active / x.session) * 100) + '%' : '—'}</td>
+              <td class="r muted">${x.target ? fmtDuration(x.target) : '—'}</td><td class="r">${x.target ? fmtDiff(x.diff) : '<span class="muted">—</span>'}</td>
               <td class="r"><b style="color:#15803D">${fmtDuration(x.timer)}</b></td>
               <td class="r">${x.t.assigned}</td><td class="r">${x.t.completed}</td><td class="r">${x.t.pending}</td><td class="r" style="${x.t.overdue ? 'color:var(--error);font-weight:600' : ''}">${x.t.overdue}</td>
             </tr>`).join('')}</tbody>
-            <tfoot><tr><td>Total</td><td class="r">${tot.sessions}</td><td class="r">${fmtDuration(tot.session)}</td><td class="r">${fmtDuration(tot.active)}</td><td class="r">${fmtDuration(tot.idle)}</td><td class="r">${tot.session ? Math.round((tot.active / tot.session) * 100) + '%' : '—'}</td><td class="r">${fmtDuration(tot.timer)}</td><td class="r">${ts.assigned}</td><td class="r">${ts.completed}</td><td class="r">${ts.pending}</td><td class="r">${ts.overdue}</td></tr></tfoot>
+            <tfoot><tr><td>Total</td><td class="r">${tot.sessions}</td><td class="r">${fmtDuration(tot.session)}</td><td class="r">${fmtDuration(tot.active)}</td><td class="r">${fmtDuration(tot.idle)}</td><td class="r">${tot.session ? Math.round((tot.active / tot.session) * 100) + '%' : '—'}</td><td class="r">${sumTarget ? fmtDuration(sumTarget) : '—'}</td><td class="r">${sumTarget ? fmtDiff(sumDiff) : '—'}</td><td class="r">${fmtDuration(tot.timer)}</td><td class="r">${ts.assigned}</td><td class="r">${ts.completed}</td><td class="r">${ts.pending}</td><td class="r">${ts.overdue}</td></tr></tfoot>
           </table>` : emptyState('No activity in this period')}</div>
         </section>`;
     }
@@ -148,14 +171,17 @@ export async function render({ el, params, route }) {
     let byDay = '';
     if ((self || member) && !single) {
       const days = eachDay(from, to).reverse();
+      const subj = subjOf(self ? state.profile.id : member);
+      const tDays = new Set(targetDays(subj, from, to));
+      const showT = tDays.size > 0 || (TARGET && subj && subj.account_type !== 'admin');
       byDay = `
         <section class="panel" style="margin-top:20px">
           <div class="panel-head"><div><h2>By day</h2></div></div>
           <div class="table-wrap"><table class="table">
-            <thead><tr><th>Day</th><th class="r">Sessions</th><th class="r">Signed in</th><th class="r">Active</th><th class="r">Idle</th><th class="r">Task timer</th></tr></thead>
+            <thead><tr><th>Day</th><th class="r">Sessions</th><th class="r">Signed in</th><th class="r">Active</th><th class="r">Idle</th><th class="r">Task timer</th>${showT ? '<th class="r">Target</th><th class="r" title="Active time minus target. + means extra time.">Over / short</th>' : ''}</tr></thead>
             <tbody>${days.map((d) => { const r = daily.find((x) => x.day === d) || {}; const none = !r.session_seconds && !r.timer_seconds; return `
               <tr${none ? ' style="color:var(--muted)"' : ''}><td>${fmtWeekday(d)}, ${fmtDateShort(d)}</td><td class="r">${r.sessions || 0}</td><td class="r">${fmtDuration(r.session_seconds)}</td>
-              <td class="r">${none ? '0m' : `<b>${fmtDuration(r.active_seconds)}</b>`}</td><td class="r">${fmtDuration(r.idle_seconds)}</td><td class="r">${none ? '0m' : `<b style="color:#15803D">${fmtDuration(r.timer_seconds)}</b>`}</td></tr>`; }).join('')}</tbody>
+              <td class="r">${none ? '0m' : `<b>${fmtDuration(r.active_seconds)}</b>`}</td><td class="r">${fmtDuration(r.idle_seconds)}</td><td class="r">${none ? '0m' : `<b style="color:#15803D">${fmtDuration(r.timer_seconds)}</b>`}</td>${showT ? `<td class="r muted">${tDays.has(d) ? fmtDuration(TARGET) : '—'}</td><td class="r"${d === today ? ' title="Today is not over yet"' : ''}>${tDays.has(d) ? fmtDiff((r.active_seconds || 0) - TARGET) : '<span class="muted">—</span>'}</td>` : ''}</tr>`; }).join('')}</tbody>
           </table></div>
         </section>`;
     }
@@ -181,13 +207,14 @@ export async function render({ el, params, route }) {
         { v: fmtDuration(tot.idle), k: 'Idle', dot: 'idle' },
         { v: fmtDuration(tot.timer), k: 'Task timer', dot: 'timer' },
         { v: tot.sessions, k: 'Sessions' },
+        ...(oneDays.length ? [{ v: plainDiff(oneDiff), k: 'Over / short of target', cls: oneDiff < 0 ? 'warn' : '' }] : []),
       ], [
         { v: ts.assigned, k: 'Tasks assigned' },
         { v: ts.completed, k: 'Completed' },
         { v: ts.pending, k: 'Pending now' },
         { v: ts.overdue, k: 'Overdue now', cls: ts.overdue ? 'warn' : '' },
       ]])}
-      <p class="explain">${icon('info', 14)}<span>Signed in is how long a session was open. Active counts only interaction with Webnox OS; idle starts after ${state.settings.idle_minutes} minutes without it. Task timer is logged separately and can overlap with both, so it is never added to active time. Work done in other apps only shows through task timers.</span></p>
+      <p class="explain">${icon('info', 14)}<span>Signed in is how long a session was open. Active counts only interaction with Webnox OS; idle starts after ${state.settings.idle_minutes} minutes without it. Task timer is logged separately and can overlap with both, so it is never added to active time. Work done in other apps only shows through task timers.${TARGET ? ` The daily target is ${fmtDuration(TARGET)} of active time; anything above it shows as + and a shortfall as \u2212. Today is not counted as missed until it ends.` : ''}</span></p>
       <section class="panel">
         <div class="panel-head"><div><h2>${single ? 'Day timeline' : 'Activity over time'}</h2></div>${ribbonLegend()}</div>
         ${chart}
@@ -198,11 +225,24 @@ export async function render({ el, params, route }) {
   function exportCsv() {
     if (!last) return;
     const { from, to, daily } = last;
-    const rows = [['Date', 'Member', 'Employee ID', 'Sessions', 'Signed in (h)', 'Active (h)', 'Idle (h)', 'Task timer (h)']];
-    [...daily].sort((a, b) => a.day.localeCompare(b.day) || nameOf(a.user_id).localeCompare(nameOf(b.user_id)))
-      .forEach((r) => rows.push([r.day, nameOf(r.user_id), codeOf(r.user_id), r.sessions, hours(r.session_seconds), hours(r.active_seconds), hours(r.idle_seconds), hours(r.timer_seconds)]));
+    const rows = [['Date', 'Member', 'Employee ID', 'Sessions', 'Signed in (h)', 'Active (h)', 'Idle (h)', 'Task timer (h)', 'Target (h)', 'Over / short (h)']];
+    let tTarget = 0, tDiff = 0, anyTarget = false;
+    const signed = (sec) => (sec >= 0 ? '+' : '-') + hours(Math.abs(sec));
+    // days with no activity at all have no row, but they still count against the target, so add them as zeros
+    const full = [...daily];
+    (self ? [state.profile] : member ? [subjOf(member)] : members).filter(Boolean).forEach((u) => {
+      targetDays(u, from, to).filter((d) => !daily.some((r) => r.user_id === u.id && r.day === d))
+        .forEach((d) => full.push({ day: d, user_id: u.id, sessions: 0, session_seconds: 0, active_seconds: 0, idle_seconds: 0, timer_seconds: 0 }));
+    });
+    full.sort((a, b) => a.day.localeCompare(b.day) || nameOf(a.user_id).localeCompare(nameOf(b.user_id)))
+      .forEach((r) => {
+        const counts = targetDays(subjOf(r.user_id), r.day, r.day).length > 0;
+        if (counts) { anyTarget = true; tTarget += TARGET; tDiff += r.active_seconds - TARGET; }
+        rows.push([r.day, nameOf(r.user_id), codeOf(r.user_id), r.sessions, hours(r.session_seconds), hours(r.active_seconds), hours(r.idle_seconds), hours(r.timer_seconds),
+          counts ? hours(TARGET) : '', counts ? signed(r.active_seconds - TARGET) : '']);
+      });
     const s = (k) => daily.reduce((a, r) => a + r[k], 0);
-    rows.push(['Total', '', '', s('sessions'), hours(s('session_seconds')), hours(s('active_seconds')), hours(s('idle_seconds')), hours(s('timer_seconds'))]);
+    rows.push(['Total', '', '', s('sessions'), hours(s('session_seconds')), hours(s('active_seconds')), hours(s('idle_seconds')), hours(s('timer_seconds')), anyTarget ? hours(tTarget) : '', anyTarget ? signed(tDiff) : '']);
     downloadCSV(`work-tracking_${member ? nameOf(member).replace(/\s+/g, '-').toLowerCase() + '_' : ''}${from}_to_${to}.csv`, rows);
   }
   function exportTasksCsv() {

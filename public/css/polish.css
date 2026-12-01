@@ -207,3 +207,14 @@ html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after {
 html[data-theme="dark"] [style*="color:#15803D"] { color: #4ADE80 !important; }
 html[data-theme="dark"] [style*="color:#B45309"] { color: #FBBF24 !important; }
 html[data-theme="dark"] [style*="color:#B91C1C"] { color: #F87171 !important; }
+
+/* Worked-today clock in the top bar */
+.wk-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; margin-right: 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; transition: border-color .3s ease, background-color .3s ease, color .3s ease; }
+.wk-pill[hidden] { display: none; }
+.wk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.wk-pill.is-live .wk-dot { background: var(--success); animation: pulse 2s ease-in-out infinite; }
+.wk-of { color: var(--muted); font-weight: 500; }
+.wk-of:empty { display: none; }
+.wk-pill.is-over { color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, var(--line)); background: color-mix(in srgb, var(--success) 9%, var(--bg)); }
+@media (max-width: 640px) { .wk-pill { padding: 0 9px; } .wk-of { display: none; } }
+@media (prefers-reduced-motion: reduce) { .wk-pill.is-live .wk-dot { animation: none; } }
