@@ -5,6 +5,8 @@ import { q, rpc, loadDirectory, dirName } from '../data.js';
 import { esc, icon, emptyState, loadingBlock, on, openDrawer, closeDrawer, openModal, confirmDialog, toast, busy, copyText } from '../ui.js';
 import { fmtDate, fmtDateOfIso, fmtRelative, todayStr, localDate, startOfWeek } from '../time.js';
 import { STAGES, PRIORITIES, leadFormHTML, bindLeadForm, readLeadForm, fmtBudget } from '../lead-options.js';
+import { stickyTableHead } from '../sticky-table.js';
+import { outreachBlock, bindOutreach } from '../contact-menu.js';
 
 export const LEAD_STATUS = STAGES;
 const OPEN = ['new', 'contacted', 'qualified', 'meeting', 'proposal', 'negotiation'];
@@ -127,14 +129,11 @@ export async function render({ el, params }) {
           ? `<select class="assign-select ${l.assigned_to ? 'set' : ''}" data-assign-for="${l.id}" aria-label="Sales representative for ${esc(l.company)}"><option value="">Unassigned</option>${reps.map((r) => `<option value="${r.id}" ${l.assigned_to === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}${l.assigned_to && !reps.some((r) => r.id === l.assigned_to) ? `<option value="${l.assigned_to}" selected>${esc(rep || 'Former member')}</option>` : ''}</select>`
           : rep ? `<div class="row" style="gap:8px"><span class="mini-av">${initial(rep)}</span><span>${esc(rep)}</span></div>` : '<span class="muted small">Unassigned</span>'}</td>
         <td><div>${esc(uploader)}</div>${l.source ? `<div class="muted" style="font-size:11px;white-space:nowrap">(via ${esc(l.source)})</div>` : ''}</td>
-        <td><div class="outreach">
-          ${l.phone ? `<a href="tel:${esc(l.phone)}" title="Call ${esc(l.phone)}" aria-label="Call">${icon('phone', 15)}</a>` : `<span title="No phone">${icon('phone', 15)}</span>`}
-          ${wa ? `<a class="wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp">${icon('chat', 15)}</a>` : `<span title="No phone">${icon('chat', 15)}</span>`}
-          ${l.email ? `<a href="mailto:${esc(l.email)}" title="Email ${esc(l.email)}" aria-label="Email">${icon('mail', 15)}</a>` : `<span title="No email">${icon('mail', 15)}</span>`}
-        </div></td>
+        <td>${outreachBlock({ phone: l.phone, email: l.email, wa })}</td>
         <td class="small">${fu ? `<span class="due ${fu < todayStr() ? 'over' : fu === todayStr() ? 'soon' : ''}">${esc(fmtDate(fu))}</span>` : '<span class="muted">None</span>'}</td>
         <td class="r"><button class="btn btn-sm btn-soft" data-open="${l.id}">Workspace ${icon('arrowRight', 13)}</button></td>
       </tr>`; }).join('')}</tbody></table>`;
+    refit();
   }
 
   async function load() {
@@ -179,6 +178,8 @@ export async function render({ el, params }) {
   el.querySelector('#new')?.addEventListener('click', () => openLeadForm());
   el.querySelector('#import')?.addEventListener('click', () => openImport());
   el.querySelector('#share').addEventListener('click', () => shareForm());
+  const refit = stickyTableHead(table);
+  bindOutreach(table);
   const offs = [
     on(table, 'click', '[data-new]', () => openLeadForm()),
     on(table, 'click', '[data-open]', (e, b) => openLeadDrawer(Number(b.dataset.open))),
@@ -207,7 +208,7 @@ export async function render({ el, params }) {
   if (params.get('open')) openLeadDrawer(Number(params.get('open')));
   window.addEventListener('ehos:data-changed', safe);
   const poll = setInterval(safe, 60_000);
-  return () => { offs.forEach((x) => x()); clearInterval(poll); window.removeEventListener('ehos:data-changed', safe); };
+  return () => { offs.forEach((x) => x()); refit.stop(); clearInterval(poll); window.removeEventListener('ehos:data-changed', safe); };
 }
 
 // ---------- Share the public form ----------
@@ -270,6 +271,7 @@ export async function openLeadForm(lead = null) {
 // ---------- Lead workspace (drawer) ----------
 export async function openLeadDrawer(id) {
   const drawer = openDrawer({ title: 'Lead', body: loadingBlock(4), onClose: () => window.removeEventListener('ehos:data-changed', reload) });
+  bindOutreach(drawer);
   const reload = () => load();
   window.addEventListener('ehos:data-changed', reload);
   async function load() {
@@ -288,16 +290,12 @@ export async function openLeadDrawer(id) {
       ${banner}
       <div class="row wrap">${leadBadge(lead.status)}<span class="prio-pill ${esc(lead.priority)}" style="margin:0">${esc(PRIORITIES[lead.priority])} priority</span>
         ${lead.budget !== null && lead.budget !== undefined ? `<span class="chip">Budget: ${esc(fmtBudget(lead.budget, lead.currency))}</span>` : ''}</div>
-      <div class="outreach">
-        ${lead.phone ? `<a href="tel:${esc(lead.phone)}" aria-label="Call">${icon('phone', 15)}</a>` : ''}
-        ${wa ? `<a class="wa" href="${wa}" target="_blank" rel="noopener" aria-label="WhatsApp">${icon('chat', 15)}</a>` : ''}
-        ${lead.email ? `<a href="mailto:${esc(lead.email)}" aria-label="Email">${icon('mail', 15)}</a>` : ''}
-      </div>
+      ${outreachBlock({ phone: lead.phone, email: lead.email, wa })}
       ${canEdit && !lead.client_id ? `<div><div class="section-title">Pipeline stage</div><div class="seg" role="group" aria-label="Lead stage">${OPEN.map((k) => `<button data-status="${k}" aria-pressed="${lead.status === k}">${STAGES[k]}</button>`).join('')}</div>
         <div class="row" style="margin-top:10px">${lead.status !== 'won' ? `<button class="btn btn-sm btn-success" data-status="won">${icon('trophy', 13)}Mark as won</button>` : ''}${lead.status !== 'lost' ? `<button class="btn btn-sm btn-danger" data-status="lost">${icon('x', 13)}Mark as lost</button>` : ''}</div></div>` : ''}
       <dl class="kv">
         <dt>Company</dt><dd>${esc(lead.company)}</dd>
-        <dt>Email</dt><dd>${lead.email ? `<a href="mailto:${esc(lead.email)}">${esc(lead.email)}</a>` : '—'}</dd>
+        <dt>Email</dt><dd>${esc(lead.email || '—')}</dd>
         <dt>Phone</dt><dd>${esc(lead.phone || '—')}</dd>
         <dt>Country</dt><dd>${esc(lead.country || '—')}</dd>
         <dt>Category</dt><dd>${esc(lead.industry || '—')}</dd>

@@ -218,3 +218,14 @@ html[data-theme="dark"] [style*="color:#B91C1C"] { color: #F87171 !important; }
 .wk-pill.is-over { color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, var(--line)); background: color-mix(in srgb, var(--success) 9%, var(--bg)); }
 @media (max-width: 640px) { .wk-pill { padding: 0 9px; } .wk-of { display: none; } }
 @media (prefers-reduced-motion: reduce) { .wk-pill.is-live .wk-dot { animation: none; } }
+/* A table that keeps its header row in view while the rows scroll */
+.table-wrap.head-sticky { overflow: auto; overscroll-behavior: contain; }
+.table-wrap.head-sticky .table th { position: sticky; top: 0; z-index: 3; box-shadow: inset 0 -1px 0 var(--line); }
+
+/* Phone and email buttons, and the little menu they open */
+.outreach button.out { width: 34px; height: 34px; padding: 0; border-radius: 9px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--accent); background: var(--bg); cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
+.outreach button.out:hover { background: var(--accent-bg); border-color: var(--accent-soft); }
+.out-menu { position: fixed; z-index: 90; min-width: 196px; max-width: min(280px, 90vw); padding: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+.out-menu .head { padding: 6px 10px 8px; font-size: 12px; color: var(--muted); word-break: break-all; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.out-menu button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--r-md); background: none; color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.out-menu button:hover, .out-menu button:focus-visible { background: var(--accent-bg); outline: none; }
