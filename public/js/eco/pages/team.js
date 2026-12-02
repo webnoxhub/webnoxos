@@ -6,6 +6,7 @@ import {
   openModal, confirmDialog, toast, busy, copyText,
 } from '../ui.js';
 import { fmtRelative } from '../time.js';
+import { presenceState } from '../tracker.js';
 import { DEPARTMENTS, DESIGNATIONS } from '/js/lists.js';
 
 const TYPE_LABEL = { admin: 'Admin', manager: 'Manager', member: 'Member' };
@@ -86,7 +87,8 @@ function paintManager(el, d, reload) {
     if (!list.length) { table.innerHTML = emptyState('No one matches these filters'); return; }
     table.innerHTML = `<table class="table"><thead><tr><th>Member</th><th>Type</th><th>Department</th><th>Roles</th><th>Status</th><th>Presence</th><th></th></tr></thead><tbody>
       ${list.map((p) => {
-        const st = stOf(p), pr = presence.get(p.id);
+        // the Admin is not in the team presence list, but whoever is looking at this page is plainly here
+        const st = stOf(p), pr = p.id === state.profile.id ? { presence: presenceState() } : presence.get(p.id);
         return `<tr class="${p.manageable ? 'clickable' : ''}" data-id="${esc(p.id)}" ${p.manageable ? 'tabindex="0"' : ''}>
           <td>${who(p, p.job_title || p.email, p.job_title ? p.email : '')}</td>
           <td>${esc(TYPE_LABEL[p.account_type] || '')}</td>
@@ -106,6 +108,8 @@ function paintManager(el, d, reload) {
   on(table, 'click', 'tr[data-id]', (e, tr) => open(tr.dataset.id));
   on(table, 'keydown', 'tr[data-id]', (e, tr) => { if (e.key === 'Enter') open(tr.dataset.id); });
   paintRoles(); paint();
+  const onPresence = () => { if (!table.isConnected) { window.removeEventListener('ehos:presence', onPresence); return; } paint(); };
+  window.addEventListener('ehos:presence', onPresence);
   rpc('team_presence').then((p) => { presence = new Map((p || []).map((x) => [x.user_id, x])); paint(); }).catch(() => {});
 }
 
