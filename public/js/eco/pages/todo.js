@@ -13,13 +13,12 @@ export async function render({ el, params }) {
   let stop = null; let seq = 0;
 
   el.innerHTML = `
-    <div class="page-head">
-      <div><h1>ToDo</h1><p>Plan work with boards, lists and cards, keep the team's calendar, write notes and hold your logins safely.</p></div>
-      <div class="actions"><div class="seg todo-tabs" role="group" aria-label="ToDo">
+    <div class="page-head todo-head">
+      <div class="seg todo-tabs" role="group" aria-label="ToDo">
         <button data-tab="boards" aria-pressed="false">${icon('board', 14)} Boards</button>
         <button data-tab="planner" aria-pressed="false">${icon('calendar', 14)} Planner</button>
         <button data-tab="notes" aria-pressed="false">${icon('file', 14)} Notepad</button>
-        <button data-tab="vault" aria-pressed="false">${icon('key', 14)} Credentials</button></div></div>
+        <button data-tab="vault" aria-pressed="false">${icon('key', 14)} Credentials</button></div>
     </div>
     <div id="todo-body"></div>`;
   const bodyEl = el.querySelector('#todo-body');

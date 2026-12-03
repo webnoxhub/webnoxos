@@ -1,5 +1,13 @@
 /* ToDo: boards, card window, planner calendar. Uses the colours of eco.css. */
 .todo-tabs { margin-bottom: 16px; }
+/* The ToDo page has no title of its own: the top bar already says ToDo, so the tabs are the header.
+   They slide up and shrink a little once the page scrolls, and hold their place there. */
+.page-head.todo-head { align-items: center; }
+.page-head.todo-head .todo-tabs { margin-bottom: 0; }
+html.is-scrolled .content > .page-head.todo-head { padding-top: 7px; padding-bottom: 7px; }
+html.is-scrolled .content > .page-head.todo-head .seg { padding: 2px; }
+html.is-scrolled .content > .page-head.todo-head .seg button { height: 25px; padding: 0 10px; font-size: 12.5px; }
+html.is-scrolled .content > .page-head.todo-head .seg button svg { width: 13px; height: 13px; }
 .todo-av .avatar { border: 2px solid var(--bg); }
 .todo-avs { display: inline-flex; }
 .todo-avs .todo-av + .todo-av { margin-left: -6px; }
@@ -235,3 +243,60 @@ html[data-theme="dark"] .pl-cards-n { background: rgba(255,255,255,.16); }
 .pl-pick-row:hover { background: var(--accent-bg); }
 .pl-pick-row .t { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-pick-row .w { flex: none; font-size: 12px; color: var(--muted); }
+
+/* ---------- Writing: toolbar and page ---------- */
+.np-new { display: flex; gap: 6px; }
+.np-new .btn { flex: 1; }
+.rt-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--canvas); position: sticky; top: 0; z-index: 4; }
+.rt-sep { width: 1px; height: 18px; margin: 0 5px; background: var(--line-2); flex: none; }
+.rt-b { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); cursor: pointer; }
+.rt-b svg { width: 16px; height: 16px; }
+.rt-b:hover { background: var(--section); color: var(--ink); }
+.rt-b.is-on { background: var(--accent-bg); color: var(--accent); }
+.rt-sel { height: 28px; max-width: 124px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; }
+.rt-pop-wrap { position: relative; display: inline-flex; }
+.rt-pop { position: absolute; top: 32px; left: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 22px); gap: 5px; padding: 7px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); box-shadow: var(--shadow-pop); }
+.rt-pop[hidden] { display: none; }
+.rt-sw { width: 22px; height: 22px; border: 1px solid var(--line-2); border-radius: 6px; cursor: pointer; }
+.rt-sw:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rt-sw.none { position: relative; background: var(--bg) !important; }
+.rt-sw.none::after { content: ''; position: absolute; inset: 3px; border-top: 2px solid var(--error); transform: rotate(-45deg); transform-origin: center; }
+
+.np-rich { flex: 1; min-height: 380px; padding: 20px 24px; color: var(--ink); font: 400 15px/1.7 Inter, system-ui, sans-serif; overflow-y: auto; }
+.np-rich:focus { outline: none; }
+.np-rich:empty::before { content: 'Start writing…'; color: var(--muted); }
+.np-rich > :first-child { margin-top: 0; }
+.np-rich p { margin: 0 0 10px; }
+.np-rich h1 { font-size: 26px; font-weight: 700; margin: 18px 0 10px; }
+.np-rich h2 { font-size: 21px; font-weight: 700; margin: 16px 0 8px; }
+.np-rich h3 { font-size: 17px; font-weight: 600; margin: 14px 0 7px; }
+.np-rich ul, .np-rich ol { margin: 0 0 10px; padding-left: 24px; }
+.np-rich li { margin-bottom: 4px; }
+.np-rich blockquote { margin: 0 0 10px; padding: 2px 0 2px 14px; border-left: 3px solid var(--accent); color: var(--ink-2); }
+.np-rich pre { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--section); font: 13px ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.np-rich code { padding: 1px 5px; border-radius: 5px; background: var(--section); font: 13px ui-monospace, Menlo, Consolas, monospace; }
+.np-rich a { color: var(--accent); text-decoration: underline; }
+.np-rich hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+.np-rich mark { padding: 0 2px; border-radius: 3px; }
+
+/* ---------- Drawing ---------- */
+.np-draw { display: flex; flex-direction: column; min-height: 0; }
+.sk-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--canvas); }
+.sk-t { height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; }
+.sk-t:hover { background: var(--section); color: var(--ink); }
+.sk-t.is-on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-soft); }
+.sk-inks, .sk-widths { display: inline-flex; align-items: center; gap: 4px; }
+.sk-ink { width: 20px; height: 20px; border: 1px solid var(--line-2); border-radius: 50%; cursor: pointer; }
+.sk-ink.is-on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sk-w { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; cursor: pointer; }
+.sk-w i { display: block; border-radius: 50%; background: var(--ink-2); }
+.sk-w.is-on { background: var(--accent-bg); border-color: var(--accent-soft); }
+.sk-wrap { flex: 1; min-height: 0; padding: 12px; overflow: auto; }
+.sk-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 1000; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--canvas); cursor: crosshair; touch-action: none; }
+
+@media (max-width: 900px) {
+  .rt-sel { max-width: 96px; }
+  .np-rich { padding: 14px 16px; }
+}
+.sk-ico { display: grid; place-items: center; width: 30px; padding: 0; }
+.sk-ico svg { width: 17px; height: 17px; }
