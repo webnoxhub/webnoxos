@@ -14,6 +14,7 @@ export async function render({ el, params }) {
 
   el.innerHTML = `
     <div class="page-head todo-head">
+      <div class="todo-title"><h1>ToDo</h1><p>Plan work with boards, lists and cards, keep the team's calendar, write notes and hold your logins safely.</p></div>
       <div class="seg todo-tabs" role="group" aria-label="ToDo">
         <button data-tab="boards" aria-pressed="false">${icon('board', 14)} Boards</button>
         <button data-tab="planner" aria-pressed="false">${icon('calendar', 14)} Planner</button>

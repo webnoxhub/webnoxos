@@ -1,10 +1,12 @@
 /* ToDo: boards, card window, planner calendar. Uses the colours of eco.css. */
 .todo-tabs { margin-bottom: 16px; }
-/* The ToDo page has no title of its own: the top bar already says ToDo, so the tabs are the header.
-   They slide up and shrink a little once the page scrolls, and hold their place there. */
-.page-head.todo-head { align-items: center; }
-.page-head.todo-head .todo-tabs { margin-bottom: 0; }
+/* The ToDo header: a title and the tabs under it, with the tabs in the middle.
+   Scroll down and the title slides away, leaving only the tabs, a little smaller, held at the top. */
+.page-head.todo-head { display: block; }
+.todo-head .todo-title { margin-bottom: 14px; overflow: hidden; transition: max-height .25s ease, opacity .2s ease, margin-bottom .25s ease; max-height: 120px; }
+.page-head.todo-head .todo-tabs { display: flex; width: fit-content; max-width: 100%; margin: 0 auto; }
 html.is-scrolled .content > .page-head.todo-head { padding-top: 7px; padding-bottom: 7px; }
+html.is-scrolled .content > .page-head.todo-head .todo-title { max-height: 0; opacity: 0; margin-bottom: 0; }
 html.is-scrolled .content > .page-head.todo-head .seg { padding: 2px; }
 html.is-scrolled .content > .page-head.todo-head .seg button { height: 25px; padding: 0 10px; font-size: 12.5px; }
 html.is-scrolled .content > .page-head.todo-head .seg button svg { width: 13px; height: 13px; }
