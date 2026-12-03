@@ -250,7 +250,12 @@ html { overflow-anchor: none; }
 .content > .page-head p { overflow: hidden; }
 html.is-scrolled .content > .page-head { padding: 8px 28px; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 html.is-scrolled .content > .page-head h1 { font-size: 16px; }
-html.is-scrolled .content > .page-head p { max-height: 0; opacity: 0; margin: 0; }
+/* Scrolled: the heading shrinks and the line that sat under it moves up beside it. */
+html.is-scrolled .content > .page-head > :first-child { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+html.is-scrolled .content > .page-head h1 { flex: none; }
+html.is-scrolled .content > .page-head p { margin: 0; font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.is-scrolled .content > .page-head p::before { content: '·'; margin-right: 9px; color: var(--line-2); }
+@media (max-width: 760px) { html.is-scrolled .content > .page-head p { display: none; } }
 html.is-scrolled .content > .page-head .btn { height: 30px; padding: 0 10px; font-size: 12.5px; }
 @media (max-width: 900px) {
   .content > .page-head { margin: -20px -16px 16px; padding: 20px 16px 10px; }

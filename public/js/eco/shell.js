@@ -113,8 +113,10 @@ export async function start({ profile: boot, workspace, held = false }) {
     root.classList.add('is-scrolled'); const after = foot(h);
     h.style.marginBottom = `${parseFloat(getComputedStyle(h).marginBottom) + before - after}px`; h.dataset.comp = '1';
   };
+  // A page whose table scrolls inside itself (Leads) barely moves the window, so its scroll counts too.
+  const scrolledBy = () => window.scrollY + (document.querySelector('.content .head-sticky')?.scrollTop || 0);
   const onScroll = () => {
-    const y = window.scrollY, on = root.classList.contains('is-scrolled');
+    const y = scrolledBy(), on = root.classList.contains('is-scrolled');
     if (!on && y > 60) compensate();
     else if (on && y < 6) { root.classList.remove('is-scrolled'); const h = document.querySelector('.content > .page-head'); if (h) { h.style.marginBottom = ''; delete h.dataset.comp; } }
     else if (on) compensate();   // a new page was drawn while scrolled

@@ -22,10 +22,15 @@ export function stickyTableHead(wrap) {
   }
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(fit); } };
 
+  // scrolling the rows counts as scrolling the page, so the page header slims down the same way
+  const tell = () => window.dispatchEvent(new Event('scroll'));
+  wrap.addEventListener('scroll', tell, { passive: true });
+
   ask();
   window.addEventListener('scroll', ask, { passive: true });
   window.addEventListener('resize', ask);
   ask.stop = () => {
+    wrap.removeEventListener('scroll', tell);
     window.removeEventListener('scroll', ask);
     window.removeEventListener('resize', ask);
   };
