@@ -109,3 +109,47 @@ export async function loadPlanner(from, to) {
   return { rows, occ: expandRows(rows, from, to) };
 }
 export const REPEATS = { none: 'Does not repeat', daily: 'Every day', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
+
+// ---------- Cards attached to planner entries ----------
+// Which cards hang off each entry, for a set of entry ids: Map(planner_id -> [card, ...])
+export async function loadPlannerCards(ids) {
+  const map = new Map();
+  if (!ids.length) return map;
+  const rows = await q(supabase.from('todo_planner_cards')
+    .select('planner_id, card_id, card:todo_cards(id, title, done, archived, due_date, priority, list_id, board_id)')
+    .in('planner_id', ids));
+  for (const r of rows) {
+    if (!r.card) continue;                       // the card was deleted
+    const list = map.get(r.planner_id) || [];
+    list.push(r.card);
+    map.set(r.planner_id, list);
+  }
+  for (const list of map.values()) list.sort((a, b) => Number(a.done) - Number(b.done) || a.title.localeCompare(b.title));
+  return map;
+}
+
+export const attachCards = (plannerId, cardIds) =>
+  q(supabase.from('todo_planner_cards').insert(cardIds.map((card_id) => ({ planner_id: plannerId, card_id }))));
+export const detachCard = (plannerId, cardId) =>
+  q(supabase.from('todo_planner_cards').delete().eq('planner_id', plannerId).eq('card_id', cardId));
+
+// Every live card with the board and list it sits on, for the picker.
+export async function loadCardChoices() {
+  const rows = await q(supabase.from('todo_cards')
+    .select('id, title, done, due_date, list:todo_lists(id, name), board:todo_boards(id, name, archived)')
+    .eq('archived', false).order('updated_at', { ascending: false }).limit(400));
+  return rows.filter((c) => !c.board?.archived)
+    .map((c) => ({ id: c.id, title: c.title, done: c.done, due_date: c.due_date, where: `${c.board?.name || 'Board'} · ${c.list?.name || 'List'}` }));
+}
+
+// Boards and their lists, so a card can be created straight from the planner.
+export async function loadBoardLists() {
+  const boards = await q(supabase.from('todo_boards').select('id, name, lists:todo_lists(id, name, pos)').eq('archived', false).order('name'));
+  return boards.map((b) => ({ ...b, lists: (b.lists || []).sort((x, y) => x.pos - y.pos) })).filter((b) => b.lists.length);
+}
+
+export async function createCardFor(plannerId, { list_id, board_id, title }) {
+  const card = await q(supabase.from('todo_cards').insert({ list_id, board_id, title }).select('id, title, done, due_date').single());
+  await attachCards(plannerId, [card.id]);
+  return card;
+}
