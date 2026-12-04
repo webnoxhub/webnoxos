@@ -6,7 +6,7 @@ const TAB_KEY = 'ehos.todoTab';
 
 export async function render({ el, params }) {
   ensureCss();
-  const TABS = ['boards', 'planner', 'notes', 'vault'];
+  const TABS = ['boards', 'planner', 'notes', 'sheets', 'vault'];
   let tab = params.get('tab') || '';
   if (!TABS.includes(tab)) { try { tab = localStorage.getItem(TAB_KEY) || 'boards'; } catch { tab = 'boards'; } }
   if (!TABS.includes(tab)) tab = 'boards';
@@ -14,11 +14,12 @@ export async function render({ el, params }) {
 
   el.innerHTML = `
     <div class="page-head todo-head">
-      <div class="todo-title"><h1>ToDo</h1><p>Plan work with boards, lists and cards, keep the team's calendar, write notes and hold your logins safely.</p></div>
+      <div class="todo-title"><h1>ToDo</h1><p>Plan work with boards, lists and cards, keep the team's calendar, write notes, open your sheets and hold your logins safely.</p></div>
       <div class="seg todo-tabs" role="group" aria-label="ToDo">
         <button data-tab="boards" aria-pressed="false">${icon('board', 14)} Boards</button>
         <button data-tab="planner" aria-pressed="false">${icon('calendar', 14)} Planner</button>
         <button data-tab="notes" aria-pressed="false">${icon('file', 14)} Notepad</button>
+        <button data-tab="sheets" aria-pressed="false">${icon('sheet', 14)} Sheets</button>
         <button data-tab="vault" aria-pressed="false">${icon('key', 14)} Credentials</button></div>
     </div>
     <div id="todo-body"></div>`;
@@ -34,6 +35,7 @@ export async function render({ el, params }) {
       let c;
       if (tab === 'planner') c = await (await import('../todo-planner.js')).renderPlanner(bodyEl);
       else if (tab === 'notes') c = await (await import('../notepad.js')).renderNotepad(bodyEl);
+      else if (tab === 'sheets') c = await (await import('../sheets.js')).renderSheets(bodyEl);
       else if (tab === 'vault') c = await (await import('../vault.js')).renderVault(bodyEl);
       else c = await (await import('../todo-board.js')).renderBoards(bodyEl);
       if (mine === seq) stop = c; else if (typeof c === 'function') c();

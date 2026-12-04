@@ -304,3 +304,11 @@ html[data-theme="dark"] .pl-cards-n { background: rgba(255,255,255,.16); }
 }
 .sk-ico { display: grid; place-items: center; width: 30px; padding: 0; }
 .sk-ico svg { width: 17px; height: 17px; }
+
+/* ---------- Linked Google Sheets ---------- */
+.sh { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+.sh-main { display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.sh-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-frame { height: min(72vh, 760px); background: var(--canvas); }
+.sh-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+@media (max-width: 900px) { .sh { grid-template-columns: 1fr; } .sh-frame { height: 60vh; } }

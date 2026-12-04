@@ -141,8 +141,8 @@ export async function renderBoards(el) {
         return `<section class="tb-list" data-list="${l.id}" aria-label="${esc(l.name)}">
           <div class="tb-list-head"><h3 data-act="rename-list" title="Rename">${esc(l.name)}</h3><span class="count">${shown.length}${shown.length !== cs.length ? `/${cs.length}` : ''}</span>
             <div class="tb-menu"><button class="btn btn-ghost btn-icon btn-sm" data-act="list-menu" aria-label="List menu" aria-haspopup="true">${icon('menu', 14)}</button></div></div>
-          <div class="tb-cards">${shown.map(cardHTML).join('')}</div>
           <div class="tb-add" data-add="${l.id}"><button class="btn btn-ghost btn-sm tb-add-btn" data-act="add-card">${icon('plus', 14)}Add a card</button></div>
+          <div class="tb-cards">${shown.map(cardHTML).join('')}</div>
         </section>`;
       }).join('')}
       <div class="tb-newlist"><div class="tb-list" style="width:auto">
@@ -255,14 +255,11 @@ export async function renderBoards(el) {
       const title = ta.value.trim(); if (!title) return;
       ta.disabled = true;
       try {
-        const last = cards.filter((c) => c.list_id === listId).reduce((mx, c) => Math.max(mx, c.pos), 0);
-        const row = await q(supabase.from('todo_cards').insert({ list_id: listId, title, pos: last + 1 }).select().single());
+        const first = cards.filter((c) => c.list_id === listId).reduce((mn, c) => Math.min(mn, c.pos), 1);
+        const row = await q(supabase.from('todo_cards').insert({ list_id: listId, title, pos: first - 1 }).select().single());
         cards.push(row); stats.set(row.id, { chk: 0, chkDone: 0, comments: 0, files: 0 });
         draw();
-        // keep the end of the list in view, so the card just added and the box to type in are both there
-        const cardsBox = box.querySelector(`[data-list="${listId}"] .tb-cards`);
-        if (cardsBox) cardsBox.scrollTop = cardsBox.scrollHeight;
-        openAddCard(box.querySelector(`[data-add="${listId}"]`));
+        openAddCard(box.querySelector(`[data-add="${listId}"]`));   // ready for the next one, with the last still in view
       } catch (err) { toast(err.message, 'error'); ta.disabled = false; ta.focus(); }
     });
   }

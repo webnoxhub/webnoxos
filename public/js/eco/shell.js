@@ -8,6 +8,7 @@ import { startTracking, endTracking } from './tracker.js';
 import { currentTheme, toggleTheme } from './theme.js';
 import { refreshTimer, mountTimerPill } from './timer.js';
 import { mountWorkClock } from './work-clock.js';
+import { mountAssistant } from './assistant.js';
 import { esc, icon, avatar, fullName, closeDrawer, ROLE_ICONS, toast } from './ui.js';
 import { watchAway } from '/js/away-logout.js';
 
@@ -101,6 +102,7 @@ export async function start({ profile: boot, workspace, held = false }) {
     if (state.isAdmin || can('finance')) supabase.rpc('finance_sweep').then(() => {}, () => {});
     refreshTimer().catch(() => {});
     mountWorkClock(document.getElementById('work-slot'));
+    mountAssistant(document.getElementById('assistant-slot'));
   }
   window.addEventListener('hashchange', route);
   // Slim down the page header once the page is scrolled. The header keeps the same footprint in the
@@ -189,6 +191,7 @@ function renderShell() {
           <button class="btn btn-ghost btn-icon collapse-btn" id="collapse" aria-label="Collapse sidebar" title="Collapse sidebar">${icon('sidebar', 18)}</button>
           <div class="page-title" id="page-title"></div>
           <div class="spacer"></div>
+          <div id="assistant-slot"></div>
           <div id="work-slot"></div>
           <div id="timer-slot"></div>
           <button class="btn btn-ghost btn-icon" id="theme" aria-label="Switch to dark mode" title="Dark mode"></button>
