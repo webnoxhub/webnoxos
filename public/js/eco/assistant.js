@@ -148,17 +148,60 @@ function open() {
 }
 
 // Sends a question with the signed-in person's own token, so the server knows who is asking.
-export async function askServer(payload) {
+async function post(payload) {
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token;
-  if (!token) return { error: 'Sign in again and retry.' };
-  const res = await fetch('/api/ai', {
+  if (!token) return null;
+  return fetch('/api/ai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
+}
+
+export async function askServer(payload) {
+  const res = await post(payload);
+  if (!res) return { error: 'Sign in again and retry.' };
   const out = await res.json().catch(() => ({}));
   return res.ok ? out : { error: out.error || `The assistant answered with ${res.status}.` };
+}
+
+// The same question, but the answer is shown as it is written. `onText` is handed everything written so
+// far, not just the new piece, so whoever is drawing it can simply replace what is on screen.
+// If the stream does not come through, this quietly reads the whole answer instead.
+export async function askStream(payload, onText = () => {}) {
+  let res;
+  try { res = await post({ ...payload, stream: true }); } catch { return { error: 'Could not reach the assistant.' }; }
+  if (!res) return { error: 'Sign in again and retry.' };
+
+  const kind = res.headers.get('content-type') || '';
+  if (!res.ok || !/event-stream/i.test(kind) || !res.body?.getReader) {
+    const out = await res.json().catch(() => ({}));
+    if (res.ok && out.text) { onText(out.text); return { text: out.text }; }
+    return { error: out.error || `The assistant answered with ${res.status}.` };
+  }
+
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  let buffer = '', whole = '', bad = '';
+  const take = (line) => {
+    if (!line.startsWith('data:')) return;
+    let o; try { o = JSON.parse(line.slice(5)); } catch { return; }
+    if (o.t) { whole += o.t; onText(whole); }
+    if (o.error) bad = o.error;
+  };
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut;
+      while ((cut = buffer.indexOf('\n')) >= 0) { take(buffer.slice(0, cut).trim()); buffer = buffer.slice(cut + 1); }
+    }
+  } catch { if (!whole) return { error: 'The answer stopped halfway. Ask again.' }; }
+  take(buffer.trim());
+
+  if (whole.trim()) return { text: whole.trim() };
+  return { error: bad || 'No answer came back.' };
 }
 
 // A short written picture of the page on screen, written out plainly so the model can follow it:

@@ -7,7 +7,7 @@ import { q } from '../data.js';
 import { state } from '../state.js';
 import { esc, icon, toast, copyText, openModal, busy } from '../ui.js';
 import { cleanHtml } from '../rich-text.js';
-import { askServer, mark } from '../assistant.js';
+import { askStream, mark } from '../assistant.js';
 
 const KEY = 'ehos.assistantTalk';
 const SUGGEST = [
@@ -49,13 +49,19 @@ export async function render({ el }) {
 
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(talk.slice(-40))); } catch { /* full */ } }
 
+  const bubble = (t) => (t.me
+    ? `<div class="as-me ai-in">${esc(t.text)}</div>`
+    : `<div class="as-it ai-in${t.error ? ' is-bad' : ''}">${t.error ? esc(t.text) : cleanHtml(mark(t.text))}
+         ${t.error ? '' : `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(t.text)}">${icon('copy', 13)} Copy</button>`}</div>`);
+
+  // While an answer is being written it sits in a bubble of its own, filled in as the words land.
+  const liveBubble = () => `<div class="as-it ai-in is-live"><div class="ai-stream"></div><span class="ai-dots"><i></i><i></i><i></i></span></div>`;
+  const toBottom = () => { talkEl.scrollTop = talkEl.scrollHeight; };
+  const nearBottom = () => talkEl.scrollTop + talkEl.clientHeight >= talkEl.scrollHeight - 60;
+
   function paint() {
     talkEl.innerHTML = talk.length
-      ? talk.map((t) => t.me
-        ? `<div class="as-me">${esc(t.text)}</div>`
-        : `<div class="as-it${t.error ? ' is-bad' : ''}">${t.error ? esc(t.text) : cleanHtml(mark(t.text))}
-             ${t.error ? '' : `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(t.text)}">${icon('copy', 13)} Copy</button>`}</div>`).join('')
-        + (busyNow ? '<div class="as-it ai-wait">Reading the workspace…</div>' : '')
+      ? talk.map(bubble).join('')
       : `<div class="ai-hello">
           <span class="vt-badge">${icon('chat', 22)}</span>
           <h2>What would you like to know?</h2>
@@ -63,7 +69,7 @@ export async function render({ el }) {
           ${SUGGEST.map(([group, qs]) => `<div class="ai-group"><b>${esc(group)}</b>
             ${qs.map((s) => `<button type="button" class="as-chip" data-try="${esc(s)}">${esc(s)}</button>`).join('')}</div>`).join('')}
         </div>`;
-    talkEl.scrollTop = talkEl.scrollHeight;
+    toBottom();
   }
   paint();
   setTimeout(() => ta.focus(), 60);
@@ -82,14 +88,38 @@ export async function render({ el }) {
     const question = ta.value.trim();
     if (!question || busyNow) return;
     ta.value = ''; busyNow = true; go.disabled = true;
+
+    // The question and an empty bubble for the answer are added on their own rather than drawing the
+    // whole conversation again, so only these two rise into place and the rest stays still.
+    if (!talk.length) talkEl.innerHTML = '';
     talk.push({ me: true, text: question });
-    paint();
+    talkEl.insertAdjacentHTML('beforeend', bubble(talk[talk.length - 1]) + liveBubble());
+    toBottom();
+    const live = talkEl.lastElementChild, into = live.querySelector('.ai-stream');
+
+    let out;
     try {
-      const out = await askServer({ job: 'ask', question, scope: 'workspace', history: talk.slice(0, -1) });
-      talk.push({ text: out.text || out.error, error: !!out.error });
-    } catch (err) { talk.push({ text: err.message, error: true }); }
+      // The answer is written straight into that bubble as it arrives, so there is something to read
+      // after about a second instead of a blank wait for the whole thing.
+      out = await askStream({ job: 'ask', question, scope: 'workspace', history: talk.slice(0, -1) }, (sofar) => {
+        const follow = nearBottom();
+        into.innerHTML = cleanHtml(mark(sofar));
+        if (follow) toBottom();
+      });
+    } catch (err) { out = { error: err.message }; }
+
+    // Finish that same bubble off in place rather than swapping a new one in, so nothing jumps.
+    const answer = { text: out.text || out.error, error: !out.text };
+    talk.push(answer);
+    live.classList.remove('is-live');
+    live.querySelector('.ai-dots')?.remove();
+    if (answer.error) { live.classList.add('is-bad'); into.textContent = answer.text; }
+    else {
+      into.innerHTML = cleanHtml(mark(answer.text));
+      live.insertAdjacentHTML('beforeend', `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(answer.text)}">${icon('copy', 13)} Copy</button>`);
+    }
     busyNow = false; go.disabled = false;
-    save(); paint(); ta.focus();
+    save(); toBottom(); ta.focus();
   });
 
   ta.addEventListener('keydown', (e) => {

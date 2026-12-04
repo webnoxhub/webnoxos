@@ -1,6 +1,6 @@
 // The assistant's server side: what it sends, what it accepts, and how it copes when Google says no.
 // Run: node tests/ai.test.mjs
-import { buildRequest, checkAsk, readReply, csvUrl, trimCsv, askGemini, listModels, _resetModel, MAX_QUESTION, MAX_CONTEXT, FALLBACKS, KEEP_TURNS } from '../lib/ai.js';
+import { buildRequest, checkAsk, readReply, csvUrl, trimCsv, askGemini, streamGemini, listModels, readSse, genConfig, _resetModel, MAX_QUESTION, MAX_CONTEXT, FALLBACKS, KEEP_TURNS } from '../lib/ai.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
@@ -120,6 +120,79 @@ const alwaysBusy = async (url, init) => (!init || init.method !== 'POST')
   : { ok: false, status: 503, json: async () => ({ error: { message: 'high demand' } }) };
 const allBusy = await askGemini({ contents: [] }, { key: 'k', fetcher: alwaysBusy });
 ok(/busy/i.test(allBusy.error) && /minute/i.test(allBusy.error), 'when every model is busy it says so plainly: ' + allBusy.error);
+
+
+console.log('\nThinking is turned off, where the model takes the setting');
+ok(genConfig('gemini-2.5-flash').thinkingConfig.thinkingBudget === 0, 'a 2.5 model is told not to think first');
+ok(genConfig('gemini-flash-latest').thinkingConfig.thinkingBudget === 0, 'so is a -latest name');
+ok(!genConfig('gemini-2.0-flash').thinkingConfig, 'an older name is not sent a setting it does not know');
+ok(!genConfig('gemini-2.5-flash', false).thinkingConfig, 'and it can be left off on purpose');
+ok(genConfig('gemini-2.5-flash').maxOutputTokens === 1400, 'the rest of the settings are still there');
+
+_resetModel();
+{
+  let bodies = [];
+  const fetcher = async (url, init) => {
+    bodies.push(JSON.parse(init.body));
+    if (bodies.length === 1) return { ok: false, status: 400, json: async () => ({ error: { message: 'thinkingConfig is not supported by this model' } }) };
+    return reply('fine');
+  };
+  const out = await askGemini({ contents: [] }, { key: 'k', model: 'gemini-2.5-flash', fetcher });
+  ok(out.text === 'fine', 'a model that refuses the thinking setting is asked again without it');
+  ok(bodies.length === 2 && bodies[0].generationConfig.thinkingConfig && !bodies[1].generationConfig.thinkingConfig, 'and the second go is to the same model, plainly');
+}
+
+console.log('\nReading the stream Google sends');
+{
+  const seen = [];
+  const rest = readSse('data: {"a":1}\n\ndata: {"a":2}\ndata: {"a"', (o) => seen.push(o.a));
+  ok(seen.join(',') === '1,2', 'each finished line is read');
+  ok(rest === 'data: {"a"', 'half a line is kept back for the next piece');
+  const two = [];
+  readSse(': a keep alive\ndata: [DONE]\ndata: {"a":3}\n', (o) => two.push(o.a));
+  ok(two.join(',') === '3', 'keep alives and the end marker are skipped');
+  let broke = false;
+  try { readSse('data: not json\n', () => { broke = true; }); } catch { broke = true; }
+  ok(!broke, 'a line that is not readable is passed over, not thrown');
+}
+
+console.log('\nStreaming an answer');
+const stream = (...chunks) => ({
+  ok: true, status: 200,
+  body: { getReader: () => { let i = 0; const e = new TextEncoder();
+    return { read: async () => (i < chunks.length ? { value: e.encode(chunks[i++]), done: false } : { value: undefined, done: true }) }; } },
+});
+const piece = (t, finish) => `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] }, ...(finish ? { finishReason: finish } : {}) }] })}\n\n`;
+
+_resetModel();
+{
+  const got = [];
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'm', fetcher: async () => stream(piece('Hello '), piece('there.', 'STOP')), onText: (t) => got.push(t) });
+  ok(got.join('') === 'Hello there.', 'the words arrive in pieces as they are written');
+  ok(got.length === 2, 'and each piece is handed over on its own, not held to the end');
+  ok(out.text === 'Hello there.', 'the whole answer comes back too');
+}
+_resetModel();
+{
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'm', fetcher: async () => stream('data: {"candidates":[{"finishReason":"SAFETY"}]}\n\n') });
+  ok(/would not answer/i.test(out.error), 'a refusal is explained rather than left blank');
+}
+_resetModel();
+{
+  let calls = 0;
+  const fetcher = async () => { calls++; return calls === 1 ? { ok: false, status: 404, json: async () => ({}) } : stream(piece('ok')); };
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'gone', fetcher });
+  ok(out.text === 'ok', 'a missing model name moves on to the next one');
+}
+_resetModel();
+{
+  let calls = 0;
+  const fetcher = async () => { calls++; return calls === 1 ? stream(piece('half ')) : stream(piece('again')); };
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'm', fetcher });
+  ok(calls === 1 && out.text === 'half', 'once words have reached the person it never starts over on another model');
+}
+_resetModel();
+ok(/not set up yet/i.test((await streamGemini({}, { key: '' })).error), 'with no key it says what is missing');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
