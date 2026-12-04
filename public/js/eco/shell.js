@@ -190,6 +190,7 @@ function renderShell() {
           <button class="btn btn-ghost btn-icon menu-btn" id="menu" aria-label="Open menu">${icon('menu', 18)}</button>
           <button class="btn btn-ghost btn-icon collapse-btn" id="collapse" aria-label="Collapse sidebar" title="Collapse sidebar">${icon('sidebar', 18)}</button>
           <div class="page-title" id="page-title"></div>
+          <div class="page-sub" id="page-sub"></div>
           <div class="spacer"></div>
           <div id="assistant-slot"></div>
           <div id="work-slot"></div>
@@ -321,7 +322,9 @@ async function route() {
 
   const el = document.getElementById('content');
   const title = document.getElementById('page-title');
+  const sub = document.getElementById('page-sub');
   title.textContent = item.label || '';
+  sub.textContent = '';
   el.innerHTML = '';
   window.scrollTo(0, 0);
   const seq = ++routeSeq;
@@ -329,9 +332,28 @@ async function route() {
     const mod = await import(`./pages/${item.page}.js`);
     const c = await mod.render({ el, params, arg, route: item.route, setTitle: (t) => { title.textContent = t; } });
     if (seq === routeSeq) cleanup = c; else if (typeof c === 'function') c();
+    liftHead(el, title, sub, seq);
   } catch (e) {
     el.innerHTML = `<div class="panel"><div class="empty"><h3>This page didn't load</h3><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Reload</button></div></div>`;
   }
+}
+
+// Each page writes its own heading and the line under it. Both are shown in the top bar instead, where they
+// take no room from the work, and the heading block itself is hidden by the stylesheet.
+function liftHead(el, title, sub, seq) {
+  const take = () => {
+    if (seq !== routeSeq) return true;
+    const h1 = el.querySelector('.page-head h1');
+    if (!h1) return false;
+    const line = el.querySelector('.page-head h1 + p');
+    if (h1.textContent.trim()) title.textContent = h1.textContent.trim();
+    sub.textContent = line ? line.textContent.trim() : '';
+    sub.title = sub.textContent;
+    return true;
+  };
+  if (take()) return;
+  setTimeout(take, 120);     // a page that fills its heading in a moment later
+  setTimeout(take, 600);
 }
 
 export { toast };
