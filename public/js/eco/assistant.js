@@ -18,7 +18,8 @@ const STARTERS = {
   summary: ['Sum up this page', 'What changed this week?', 'Give me three bullet points'],
 };
 
-let panel = null, talk = [];
+let panel = null;
+let talk = [];   // the conversation, kept while this tab is open
 
 // The model writes plain text with the odd **bold** and bullet list. This turns that into simple markup,
 // which `cleanHtml` then strips of anything that is not on its allow-list before it is shown.
@@ -80,6 +81,7 @@ function open() {
       <b>${icon('chat', 15)} Assistant</b>
       <div class="seg as-jobs">${JOBS.map(([j, label, tip], i) =>
         `<button data-job="${j}" title="${esc(tip)}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>
+      <button class="btn btn-ghost btn-icon btn-sm" data-fresh title="Start again">${icon('refresh', 15)}</button>
       <button class="btn btn-ghost btn-icon btn-sm" data-close title="Close">${icon('x', 15)}</button>
     </header>
     <div class="as-talk" id="asTalk"></div>
@@ -108,6 +110,7 @@ function open() {
 
   panel.addEventListener('click', async (e) => {
     if (e.target.closest('[data-close]')) return close();
+    if (e.target.closest('[data-fresh]')) { talk = []; paint(); ta.focus(); return; }
     const j = e.target.closest('[data-job]');
     if (j) {
       job = j.dataset.job;
@@ -130,7 +133,8 @@ function open() {
     talk.push({ me: true, text: question });
     paint();
     try {
-      const out = await askServer({ job, question, context: pageContext() });
+      // the earlier turns go too, so a follow up like "and the second one?" still makes sense
+      const out = await askServer({ job, question, context: pageContext(), history: talk.slice(0, -1) });
       talk.push({ text: out.text || out.error, error: !!out.error });
     } catch (err) { talk.push({ text: err.message, error: true }); }
     go.disabled = false; go.textContent = 'Send';
@@ -157,19 +161,57 @@ export async function askServer(payload) {
   return res.ok ? out : { error: out.error || `The assistant answered with ${res.status}.` };
 }
 
-// A short written picture of the page on screen: headings, table rows, cards and plain text.
+// A short written picture of the page on screen, written out plainly so the model can follow it:
+// which page, what the table holds, which cards sit in which list.
 export function pageContext(root = document.querySelector('.content')) {
   if (!root) return '';
-  const bits = [`Workspace: ${state.workspace?.name || ''}. Looking at: ${document.title}. Today: ${new Date().toISOString().slice(0, 10)}.`];
+  const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+  // A cell with a dropdown in it reads as every choice at once, so take the one that is picked.
+  const cellText = (cell) => {
+    const picks = cell.querySelectorAll('select');
+    if (!picks.length) return clean(cell.innerText);
+    const copy = cell.cloneNode(true);
+    copy.querySelectorAll('select').forEach((s2, i) => {
+      s2.replaceWith(document.createTextNode(' ' + (picks[i].selectedOptions[0]?.text || '') + ' '));
+    });
+    return clean(copy.textContent);
+  };
+  const today = new Date();
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const page = clean(document.getElementById('page-title')?.textContent) || clean(document.title);
+  const bits = [`Page: ${page}`,
+    `Workspace: ${clean(state.workspace?.name)}`,
+    `Today: ${day}`];
+
   for (const t of root.querySelectorAll('table')) {
-    const rows = [...t.querySelectorAll('tr')].slice(0, 60)
-      .map((r) => [...r.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim()).join(' | '))
-      .filter(Boolean);
-    if (rows.length > 1) bits.push(rows.join('\n'));
+    const head = [...t.querySelectorAll('thead th')].map((h) => clean(h.textContent)).filter(Boolean);
+    const body = [...t.querySelectorAll('tbody tr')].slice(0, 120)
+      .map((r) => [...r.children].map(cellText).join(' | '))
+      .filter((line) => line.replace(/[|\s]/g, ''));
+    if (!body.length) continue;
+    bits.push(`Table${head.length ? ` (columns: ${head.join(' | ')})` : ''}:\n${body.join('\n')}`);
   }
-  const cards = [...root.querySelectorAll('.todo-card, .np-item, .pl-chip')].slice(0, 80)
-    .map((c) => c.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  if (cards.length) bits.push(cards.join('\n'));
-  if (bits.length === 1) bits.push(root.innerText.replace(/\n{3,}/g, '\n\n').slice(0, 6000));
+
+  // a board: each list with the cards in it
+  const lists = [...root.querySelectorAll('.tb-list[data-list]')];
+  if (lists.length) {
+    bits.push('Board:\n' + lists.map((l) => {
+      const name = clean(l.querySelector('h3')?.textContent) || 'List';
+      const cards = [...l.querySelectorAll('.todo-card')].slice(0, 60)
+        .map((c) => `  - ${c.querySelector('input[type=checkbox]')?.checked ? '[done] ' : ''}${clean(c.innerText)}`);
+      return `${name} (${cards.length}):\n${cards.join('\n') || '  (empty)'}`;
+    }).join('\n'));
+  }
+
+  const notes = [...root.querySelectorAll('.np-item')].slice(0, 40).map((n) => '- ' + clean(n.innerText));
+  if (notes.length) bits.push('Notes:\n' + notes.join('\n'));
+
+  const plan = [...root.querySelectorAll('.pl-chip')].slice(0, 80).map((n) => '- ' + clean(n.innerText));
+  if (plan.length) bits.push('Planner:\n' + plan.join('\n'));
+
+  const stats = [...root.querySelectorAll('.stat, .kpi, .tile')].slice(0, 30).map((n) => '- ' + clean(n.innerText));
+  if (stats.length) bits.push('Figures on the page:\n' + stats.join('\n'));
+
+  if (bits.length === 3) bits.push('Everything on the page:\n' + root.innerText.replace(/\n{3,}/g, '\n\n').slice(0, 8000));
   return bits.join('\n\n').slice(0, 20_000);
 }

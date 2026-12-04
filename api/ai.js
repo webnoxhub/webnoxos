@@ -1,5 +1,5 @@
 // The assistant. One function for every kind of help, so the project stays inside Vercel's function count.
-//   POST /api/ai  { job: 'ask'|'write'|'summary'|'sheet', question, context }
+//   POST /api/ai  { job: 'ask'|'write'|'summary'|'sheet', question, context, history }
 //   POST /api/ai  { job: 'sheet', question, sheet: { key, gid } }
 //
 // The browser sends the part of the workspace the person is already looking at. This never reads the
@@ -7,7 +7,7 @@
 import { requireWork } from '../lib/work-guard.js';
 import { send } from '../lib/master-guard.js';
 import { readJson } from '../lib/invites.js';
-import { checkAsk, buildPrompt, askGemini, csvUrl, trimCsv } from '../lib/ai.js';
+import { checkAsk, buildRequest, askGemini, csvUrl, trimCsv } from '../lib/ai.js';
 
 export const makeHandler = (guard, deps = {}) => async function handler(req, res) {
   const g = await guard(req);
@@ -32,7 +32,8 @@ export const makeHandler = (guard, deps = {}) => async function handler(req, res
     } catch { return send(res, 502, { error: 'Could not fetch that sheet from Google.' }); }
   }
 
-  const out = await askGemini(buildPrompt({ ...value, context }), deps);
+  const who = [g.me.name, g.me.account_type].filter(Boolean).join(', ');
+  const out = await askGemini(buildRequest({ ...value, context, who }), deps);
   if (out.error) return send(res, 502, { error: out.error });
   send(res, 200, { ok: true, text: out.text });
 };
