@@ -132,7 +132,11 @@ html[data-theme="dark"] .pl-chip.card { background: var(--section); }
 
 /* a page slides in softly when you open it */
 @keyframes wx-rise { from { opacity: 0; transform: translateY(8px); } }
-.content > * { animation: wx-rise .32s var(--ease) both; }
+/* `backwards`, not `both`, on purpose: with `both` the browser holds the animation's last frame for good,
+   which leaves a transform on the element, and a transform makes a stacking context that traps any popup
+   inside it underneath whatever comes next on the page. `backwards` only holds the first frame before the
+   animation starts, so the element is left clean afterwards. */
+.content > * { animation: wx-rise .32s var(--ease) backwards; }
 .content > *:nth-child(2) { animation-delay: .04s; }
 .content > *:nth-child(3) { animation-delay: .08s; }
 
@@ -189,8 +193,8 @@ html[data-theme="dark"] .pl-chip.card { background: var(--section); }
 .modal { animation: pop .2s var(--ease); }
 .drawer { animation: slidein .26s var(--ease); }
 .scrim { animation: fade .2s ease-out; }
-.pmenu, .todo-pop, .ws-pop { animation: wx-rise .16s var(--ease) both; }
-.toast { animation: wx-toast .26s var(--ease) both; }
+.pmenu, .todo-pop, .ws-pop { animation: wx-rise .16s var(--ease) backwards; }
+.toast { animation: wx-toast .26s var(--ease) backwards; }
 @keyframes wx-toast { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 
 /* switching between light and dark fades instead of flashing */
