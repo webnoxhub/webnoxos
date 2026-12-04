@@ -16,6 +16,18 @@ export async function renderBoards(el) {
   let dragging = null; let stopWatch = null; let dead = false;
 
   el.innerHTML = `<div id="tb-top"></div><div id="tb-body">${loadingBlock(4)}</div>`;
+
+  // The lists fill whatever room is left under the toolbars, so cards have space and nothing is wasted below.
+  let fitQueued = false;
+  function fit() {
+    fitQueued = false;
+    const lists = el.querySelector('.tb-lists');
+    if (!lists) return;
+    const room = Math.round(window.innerHeight - lists.getBoundingClientRect().top - 18);
+    lists.style.height = room > 280 ? room + 'px' : '';
+  }
+  const refit = () => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fit); } };
+  window.addEventListener('resize', refit);
   const top = el.querySelector('#tb-top'); const box = el.querySelector('#tb-body');
 
   async function loadBoards() {
@@ -136,6 +148,7 @@ export async function renderBoards(el) {
       <div class="tb-newlist"><div class="tb-list" style="width:auto">
         <div class="tb-add" id="newlist"><button class="btn btn-ghost btn-sm tb-add-btn" data-act="add-list">${icon('plus', 14)}Add a list</button></div></div></div>
     </div>`;
+    refit();
   }
 
   // ---------- toolbar ----------
@@ -233,6 +246,7 @@ export async function renderBoards(el) {
     wrap.innerHTML = `<form class="tb-add-form tb-add"><textarea class="textarea" maxlength="300" placeholder="Card title, then Enter" aria-label="Card title"></textarea>
       <div class="row"><button class="btn btn-primary btn-sm" type="submit">Add card</button><button class="btn btn-ghost btn-sm" type="button" data-cancel>Cancel</button></div></form>`;
     const form = wrap.querySelector('form'); const ta = form.querySelector('textarea'); ta.focus();
+    wrap.scrollIntoView({ block: 'nearest' });
     const close = () => { wrap.innerHTML = `<button class="btn btn-ghost btn-sm tb-add-btn" data-act="add-card">${icon('plus', 14)}Add a card</button>`; };
     form.querySelector('[data-cancel]').onclick = close;
     ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
@@ -244,7 +258,11 @@ export async function renderBoards(el) {
         const last = cards.filter((c) => c.list_id === listId).reduce((mx, c) => Math.max(mx, c.pos), 0);
         const row = await q(supabase.from('todo_cards').insert({ list_id: listId, title, pos: last + 1 }).select().single());
         cards.push(row); stats.set(row.id, { chk: 0, chkDone: 0, comments: 0, files: 0 });
-        draw(); openAddCard(box.querySelector(`[data-add="${listId}"]`));
+        draw();
+        // keep the end of the list in view, so the card just added and the box to type in are both there
+        const cardsBox = box.querySelector(`[data-list="${listId}"] .tb-cards`);
+        if (cardsBox) cardsBox.scrollTop = cardsBox.scrollHeight;
+        openAddCard(box.querySelector(`[data-add="${listId}"]`));
       } catch (err) { toast(err.message, 'error'); ta.disabled = false; ta.focus(); }
     });
   }
@@ -337,5 +355,5 @@ export async function renderBoards(el) {
 
   await reload();
   stopWatch = watch(['todo_cards', 'todo_lists', 'todo_card_members', 'todo_check_items', 'todo_comments', 'todo_files'], soft);
-  return () => { dead = true; document.removeEventListener('click', outside); stopWatch?.(); };
+  return () => { dead = true; document.removeEventListener('click', outside); window.removeEventListener('resize', refit); stopWatch?.(); };
 }

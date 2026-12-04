@@ -22,8 +22,10 @@ html.is-scrolled .content > .page-head.todo-head .seg button svg { width: 13px; 
 .tb-bar .grow { flex: 1; min-width: 160px; }
 .tb-name { display: inline-flex; align-items: center; gap: 8px; }
 .tb-name i { width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--accent)); }
-.tb-lists { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 12px; min-height: 320px; }
-.tb-list { flex: none; width: 288px; background: var(--section); border-radius: var(--r-lg); padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 230px); }
+/* The lists fill the room left on the screen (set by the board), so nothing is wasted underneath.
+   A list grows with its cards and only starts scrolling once it reaches the bottom. */
+.tb-lists { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding-bottom: 12px; min-height: 320px; }
+.tb-list { flex: none; width: 288px; background: var(--section); border-radius: var(--r-lg); padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 100%; }
 .tb-list-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
 .tb-list-head h3 { flex: 1; font-size: 13.5px; cursor: text; overflow-wrap: anywhere; }
 .tb-list-head .count { color: var(--muted); font-weight: 500; font-size: 12.5px; }
