@@ -77,5 +77,24 @@ ok(names[0] === 'gemini-2.5-flash', 'the quickest usable model comes first: ' + 
 ok(!names.some((n) => /tts|embedding/.test(n)), 'models that cannot answer questions are left out');
 ok((await listModels('k', async () => { throw new Error('x'); })).length === 0, 'a failed list is empty, not a crash');
 
+console.log('\nWhen Google is busy');
+_resetModel();
+let calls = 0;
+const busyOnce = async (url, init) => {
+  if (!init || init.method !== 'POST') return { ok: true, status: 200, json: async () => ({ models: [] }) };
+  calls++;
+  return calls === 1 ? { ok: false, status: 503, json: async () => ({ error: { message: 'The model is overloaded.' } }) } : reply('here you go');
+};
+const busyOut = await askGemini('hi', { key: 'k', model: 'gemini-x', fetcher: busyOnce });
+ok(busyOut.text === 'here you go', 'a busy model is given one more go before moving on');
+ok(calls === 2, 'and that second go is to the same model: ' + calls);
+
+_resetModel();
+const alwaysBusy = async (url, init) => (!init || init.method !== 'POST')
+  ? { ok: true, status: 200, json: async () => ({ models: [] }) }
+  : { ok: false, status: 503, json: async () => ({ error: { message: 'high demand' } }) };
+const allBusy = await askGemini('hi', { key: 'k', fetcher: alwaysBusy });
+ok(/busy/i.test(allBusy.error) && /minute/i.test(allBusy.error), 'when every model is busy it says so plainly: ' + allBusy.error);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
