@@ -13,10 +13,11 @@ import { esc, icon, avatar, fullName, closeDrawer, ROLE_ICONS, toast } from './u
 import { watchAway } from '/js/away-logout.js';
 
 // Pages that exist so far. Each phase adds its pages here.
-const READY = new Set(['admin-dashboard', 'member-home', 'team', 'tasks', 'my-tasks', 'tracking', 'logins', 'logs', 'my-activity', 'profile', 'settings', 'leads', 'clients', 'projects', 'finance', 'permissions', 'billing', 'todo']);
+const READY = new Set(['admin-dashboard', 'assistant-page', 'member-home', 'team', 'tasks', 'my-tasks', 'tracking', 'logins', 'logs', 'my-activity', 'profile', 'settings', 'leads', 'clients', 'projects', 'finance', 'permissions', 'billing', 'todo']);
 
 const ADMIN_NAV = [
   { route: 'dashboard', label: 'Dashboard', icon: 'dashboard', page: 'admin-dashboard' },
+  { route: 'assistant', label: 'Assistant', icon: 'chat', page: 'assistant-page' },
   { route: 'team', label: 'Team', icon: 'users', page: 'team' },
   { route: 'permissions', label: 'Permissions', icon: 'shield', page: 'permissions', owner: true },
   { route: 'tasks', label: 'Tasks', icon: 'tasks', page: 'tasks' },
@@ -40,6 +41,7 @@ const MANAGER_SELF = [
 function memberNav() {
   return [
     { route: 'home', label: 'Dashboard', icon: 'home', page: 'member-home' },
+    { route: 'assistant', label: 'Assistant', icon: 'chat', page: 'assistant-page' },
     { route: 'my-tasks', label: 'My tasks', icon: 'tasks', page: 'my-tasks' },
     { route: 'todo', label: 'ToDo', icon: 'list', page: 'todo' },
     { route: 'team', label: 'Team', icon: 'users', page: 'team' },

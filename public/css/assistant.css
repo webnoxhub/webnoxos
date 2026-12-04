@@ -28,3 +28,20 @@
 .as-ask textarea:focus { outline: none; border-color: var(--accent); }
 .as-foot { margin: 0; padding: 0 12px 10px; font-size: 11.5px; color: var(--muted); }
 @media (max-width: 520px) { .as-panel { width: 100vw; } }
+
+/* The Assistant page */
+.ai-page { display: flex; flex-direction: column; height: min(70vh, 720px); overflow: hidden; }
+.ai-talk { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.ai-talk .as-me { max-width: 70%; font-size: 14px; }
+.ai-talk .as-it { max-width: 80%; }
+.ai-wait { opacity: .7; }
+.ai-ask { display: flex; gap: 10px; align-items: flex-end; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--canvas); }
+.ai-ask textarea { flex: 1; min-width: 0; max-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; resize: vertical; }
+.ai-ask textarea:focus { outline: none; border-color: var(--accent); }
+.ai-hello { margin: auto; max-width: 560px; text-align: center; }
+.ai-hello h2 { font-size: 19px; font-weight: 700; margin: 12px 0 6px; }
+.ai-hello .muted { margin: 0 0 18px; font-size: 13.5px; }
+.ai-group { margin-bottom: 12px; }
+.ai-group b { display: block; margin-bottom: 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ai-group .as-chip { margin: 0 6px 6px 0; }
+@media (max-width: 720px) { .ai-page { height: 70vh; } .ai-talk .as-me, .ai-talk .as-it { max-width: 94%; } }

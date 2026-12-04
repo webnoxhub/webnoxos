@@ -23,7 +23,7 @@ let talk = [];   // the conversation, kept while this tab is open
 
 // The model writes plain text with the odd **bold** and bullet list. This turns that into simple markup,
 // which `cleanHtml` then strips of anything that is not on its allow-list before it is shown.
-function mark(text) {
+export function mark(text) {
   const esc2 = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const lines = String(text || '').split('\n');
   let out = '', list = '';

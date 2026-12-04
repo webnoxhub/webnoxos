@@ -19,6 +19,12 @@ ok(text(buildRequest({ question: 'x' })).includes('Nothing was sent from the pag
 ok(text(buildRequest({ question: 'q', context: 'z'.repeat(MAX_CONTEXT + 500) })).length < MAX_CONTEXT + 3000, 'a huge page is cut down before it is sent');
 ok(text(buildRequest({ question: 'q', who: 'Haseeb, admin' })).includes('Haseeb, admin'), 'the model is told who is asking');
 
+console.log('\nWhat the Admin taught it');
+const taught = buildRequest({ question: 'x', house: 'We bill in PKR. Keep follow ups to three lines.', place: 'Webnox Hub' });
+ok(taught.systemInstruction.parts[0].text.includes('We bill in PKR'), 'the notes the Admin wrote go with every question');
+ok(taught.systemInstruction.parts[0].text.includes('Webnox Hub'), 'the model is told which workspace this is');
+ok(!buildRequest({ question: 'x' }).systemInstruction.parts[0].text.includes('How this business works'), 'with no notes written, nothing extra is added');
+
 console.log('\nThe conversation so far');
 const chat = buildRequest({
   question: 'and the second one?',

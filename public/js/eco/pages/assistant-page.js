@@ -1,0 +1,117 @@
+// The Assistant page: a full conversation that can see the whole workspace, not just one screen.
+//
+// Every question goes to /api/ai with scope 'workspace'. The server reads the workspace through the
+// asker's own session, so a member only ever gets answers about what a member may see.
+import { supabase } from '../supabase.js';
+import { q } from '../data.js';
+import { state } from '../state.js';
+import { esc, icon, toast, copyText, openModal, busy } from '../ui.js';
+import { cleanHtml } from '../rich-text.js';
+import { askServer, mark } from '../assistant.js';
+
+const KEY = 'ehos.assistantTalk';
+const SUGGEST = [
+  ['Leads', ['Which leads are still open, and who has each one?', 'Which leads have had no contact for two weeks?', 'What is the total value sitting in the pipeline?']],
+  ['Work', ['What should the team finish first this week?', 'Which tasks are past their due date?', 'Where is each project up to?']],
+  ['Money', ['Which invoices are unpaid?', 'What are we billing every month right now?']],
+  ['Writing', ['Write a follow up to the oldest quiet lead', 'Sum up this week for the team in five lines']],
+];
+
+export async function render({ el }) {
+  let talk = [];
+  try { talk = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch { /* start fresh */ }
+  let busyNow = false;
+
+  el.innerHTML = `
+    <div class="page-head">
+      <div><h1>Assistant</h1><p>Ask about anything in the workspace: leads, clients, projects, work and money.</p></div>
+      <div class="actions">
+        ${state.isAdmin ? `<button class="btn" id="aiNotes">${icon('settings', 15)} Teach it</button>` : ''}
+        <button class="btn" id="aiFresh">${icon('refresh', 15)} Start again</button>
+      </div>
+    </div>
+    <section class="panel ai-page">
+      <div class="ai-talk" id="aiTalk"></div>
+      <form class="ai-ask" id="aiForm">
+        <textarea id="aiQ" rows="2" placeholder="Ask anything about the workspace…" aria-label="Your question"></textarea>
+        <button class="btn btn-primary" type="submit" id="aiGo">Ask</button>
+      </form>
+    </section>
+    <div class="explain">${icon('info', 14)}<span>The assistant reads the workspace with your own account, so it can only tell you what you are allowed to see. It can be wrong about numbers, so check anything you are about to send out.</span></div>`;
+
+  const talkEl = el.querySelector('#aiTalk'), ta = el.querySelector('#aiQ'), go = el.querySelector('#aiGo');
+
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(talk.slice(-40))); } catch { /* full */ } }
+
+  function paint() {
+    talkEl.innerHTML = talk.length
+      ? talk.map((t) => t.me
+        ? `<div class="as-me">${esc(t.text)}</div>`
+        : `<div class="as-it${t.error ? ' is-bad' : ''}">${t.error ? esc(t.text) : cleanHtml(mark(t.text))}
+             ${t.error ? '' : `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(t.text)}">${icon('copy', 13)} Copy</button>`}</div>`).join('')
+        + (busyNow ? '<div class="as-it ai-wait">Reading the workspace…</div>' : '')
+      : `<div class="ai-hello">
+          <span class="vt-badge">${icon('chat', 22)}</span>
+          <h2>What would you like to know?</h2>
+          <p class="muted">It can see leads, clients, projects, tasks, the ToDo board, the planner, invoices and the team.</p>
+          ${SUGGEST.map(([group, qs]) => `<div class="ai-group"><b>${esc(group)}</b>
+            ${qs.map((s) => `<button type="button" class="as-chip" data-try="${esc(s)}">${esc(s)}</button>`).join('')}</div>`).join('')}
+        </div>`;
+    talkEl.scrollTop = talkEl.scrollHeight;
+  }
+  paint();
+  setTimeout(() => ta.focus(), 60);
+
+  el.addEventListener('click', async (e) => {
+    const tryIt = e.target.closest('[data-try]');
+    if (tryIt) { ta.value = tryIt.dataset.try; ta.focus(); return; }
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { toast(await copyText(cp.dataset.copy) ? 'Copied' : 'Could not copy'); return; }
+    if (e.target.closest('#aiFresh')) { talk = []; save(); paint(); ta.focus(); return; }
+    if (e.target.closest('#aiNotes')) teach();
+  });
+
+  el.querySelector('#aiForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const question = ta.value.trim();
+    if (!question || busyNow) return;
+    ta.value = ''; busyNow = true; go.disabled = true;
+    talk.push({ me: true, text: question });
+    paint();
+    try {
+      const out = await askServer({ job: 'ask', question, scope: 'workspace', history: talk.slice(0, -1) });
+      talk.push({ text: out.text || out.error, error: !!out.error });
+    } catch (err) { talk.push({ text: err.message, error: true }); }
+    busyNow = false; go.disabled = false;
+    save(); paint(); ta.focus();
+  });
+
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.querySelector('#aiForm').requestSubmit(); }
+  });
+
+  // ---- what the assistant should know about this business ----
+  async function teach() {
+    let now = '';
+    try { now = (await q(supabase.from('app_settings').select('ai_notes').maybeSingle()))?.ai_notes || ''; } catch { /* none yet */ }
+    const m = openModal({
+      title: 'Teach the assistant', icon: 'settings',
+      body: `<div class="form-grid">
+        <p class="muted span-2" style="margin:0">Write how this business works in plain words. It goes with every question, so the assistant answers your way. For example: what each pipeline stage means, which currency you bill in, who looks after what, how you like a follow up written.</p>
+        <div class="field span-2"><label for="aiNoteBox">Notes for the assistant</label>
+          <textarea class="input" id="aiNoteBox" rows="10" maxlength="4000" placeholder="We bill in PKR. A lead is qualified once they give a budget. Taha handles cosmetics clients. Keep follow ups to three lines and never promise a date.">${esc(now)}</textarea></div>
+        <p class="form-error span-2" id="aiNoteErr" hidden></p>
+      </div>`,
+      foot: `<button class="btn btn-ghost" data-cancel>Cancel</button><button class="btn btn-primary" id="aiNoteSave">Save</button>`,
+    });
+    m.querySelector('[data-cancel]').addEventListener('click', () => m.close());
+    m.querySelector('#aiNoteSave').addEventListener('click', () => busy(m.querySelector('#aiNoteSave'), async () => {
+      try {
+        await q(supabase.from('app_settings').update({ ai_notes: m.querySelector('#aiNoteBox').value.trim() }).eq('workspace_id', state.profile.workspace_id));
+        m.close(); toast('The assistant will follow that from now on');
+      } catch (err) { const e2 = m.querySelector('#aiNoteErr'); e2.textContent = err.message; e2.hidden = false; }
+    }));
+  }
+
+  return () => {};
+}
