@@ -38,7 +38,9 @@ html.ai-full, html.ai-full body { height: 100%; overflow: hidden; }
 html.ai-full .shell { height: 100vh; min-height: 0; }
 html.ai-full .main { min-height: 0; }
 html.ai-full .main > .content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-html.ai-full .content > .page-head { flex: none; }
+/* Nothing scrolls on this page, and `overflow` above makes the content its own scroll box, which
+   would make the sticky header hold itself off that box's top and sit over the panel. Static. */
+html.ai-full .content > .page-head { position: static; flex: none; }
 html.ai-full .app-foot { display: none; }
 html.ai-full .ai-page { flex: 1 1 auto; height: auto; }
 
