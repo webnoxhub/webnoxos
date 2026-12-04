@@ -29,19 +29,33 @@
 .as-foot { margin: 0; padding: 0 12px 10px; font-size: 11.5px; color: var(--muted); }
 @media (max-width: 520px) { .as-panel { width: 100vw; } }
 
-/* The Assistant page */
-.ai-page { display: flex; flex-direction: column; height: min(70vh, 720px); overflow: hidden; }
-.ai-talk { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+/* The Assistant page.
+   The conversation already scrolls inside its own box, so the page itself must not scroll as well,
+   or the window puts a second scrollbar down the right. While this page is open `ai-full` is on the
+   html element: the shell is pinned to the window, the panel takes whatever height is left, and
+   nothing can push past the bottom. The page module takes the class off again when you leave. */
+html.ai-full, html.ai-full body { height: 100%; overflow: hidden; }
+html.ai-full .shell { height: 100vh; min-height: 0; }
+html.ai-full .main { min-height: 0; }
+html.ai-full .main > .content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+html.ai-full .content > .page-head { flex: none; }
+html.ai-full .app-foot { display: none; }
+html.ai-full .ai-page { flex: 1 1 auto; height: auto; }
+
+.ai-page { display: flex; flex-direction: column; height: min(70vh, 720px); min-height: 320px; overflow: hidden; }
+.ai-talk { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .ai-talk .as-me { max-width: 70%; font-size: 14px; }
 .ai-talk .as-it { max-width: 80%; }
 .ai-wait { opacity: .7; }
 .ai-ask { display: flex; gap: 10px; align-items: flex-end; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--canvas); }
 .ai-ask textarea { flex: 1; min-width: 0; max-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; resize: vertical; }
 .ai-ask textarea:focus { outline: none; border-color: var(--accent); }
+.ai-note { display: flex; gap: 7px; align-items: flex-start; margin: 0; padding: 0 14px 11px; font-size: 11.5px; line-height: 1.45; color: var(--muted); background: var(--canvas); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.ai-note svg { flex: none; margin-top: 2px; }
 .ai-hello { margin: auto; max-width: 560px; text-align: center; }
 .ai-hello h2 { font-size: 19px; font-weight: 700; margin: 12px 0 6px; }
 .ai-hello .muted { margin: 0 0 18px; font-size: 13.5px; }
 .ai-group { margin-bottom: 12px; }
 .ai-group b { display: block; margin-bottom: 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .ai-group .as-chip { margin: 0 6px 6px 0; }
-@media (max-width: 720px) { .ai-page { height: 70vh; } .ai-talk .as-me, .ai-talk .as-it { max-width: 94%; } }
+@media (max-width: 720px) { .ai-talk .as-me, .ai-talk .as-it { max-width: 94%; } }

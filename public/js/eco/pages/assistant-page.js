@@ -36,10 +36,16 @@ export async function render({ el }) {
         <textarea id="aiQ" rows="2" placeholder="Ask anything about the workspace…" aria-label="Your question"></textarea>
         <button class="btn btn-primary" type="submit" id="aiGo">Ask</button>
       </form>
-    </section>
-    <div class="explain">${icon('info', 14)}<span>The assistant reads the workspace with your own account, so it can only tell you what you are allowed to see. It can be wrong about numbers, so check anything you are about to send out.</span></div>`;
+      <p class="ai-note">${icon('info', 13)}<span>It reads the workspace with your own account, so it can only tell you what you are allowed to see. It can be wrong about numbers, so check anything you are about to send out.</span></p>
+    </section>`;
 
   const talkEl = el.querySelector('#aiTalk'), ta = el.querySelector('#aiQ'), go = el.querySelector('#aiGo');
+
+  // The conversation scrolls inside its own box, so the page itself must not scroll too. This class
+  // pins the shell to the window and lets the box take the space that is left, which keeps the
+  // second scrollbar off the right hand side. It comes off again when you leave the page.
+  document.documentElement.classList.add('ai-full');
+  window.scrollTo(0, 0);
 
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(talk.slice(-40))); } catch { /* full */ } }
 
@@ -113,5 +119,5 @@ export async function render({ el }) {
     }));
   }
 
-  return () => {};
+  return () => document.documentElement.classList.remove('ai-full');
 }
