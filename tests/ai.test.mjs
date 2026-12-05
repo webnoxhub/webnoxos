@@ -135,12 +135,32 @@ _resetModel();
   let bodies = [];
   const fetcher = async (url, init) => {
     bodies.push(JSON.parse(init.body));
-    if (bodies.length === 1) return { ok: false, status: 400, json: async () => ({ error: { message: 'thinkingConfig is not supported by this model' } }) };
+    // Google's own words when a model will not take the setting. It names nothing, which is the whole problem.
+    if (bodies.length === 1) return { ok: false, status: 400, json: async () => ({ error: { message: 'Request contains an invalid argument.' } }) };
     return reply('fine');
   };
   const out = await askGemini({ contents: [] }, { key: 'k', model: 'gemini-2.5-flash', fetcher });
-  ok(out.text === 'fine', 'a model that refuses the thinking setting is asked again without it');
+  ok(out.text === 'fine', 'a plain 400 on a request carrying the thinking setting is tried again without it');
   ok(bodies.length === 2 && bodies[0].generationConfig.thinkingConfig && !bodies[1].generationConfig.thinkingConfig, 'and the second go is to the same model, plainly');
+  ok(!genConfig('gemini-2.5-flash').thinkingConfig, 'and that model is not asked with it again');
+  _resetModel();
+  ok(genConfig('gemini-2.5-flash').thinkingConfig, 'until a fresh start');
+}
+_resetModel();
+{
+  let tries = 0;
+  const fetcher = async () => { tries++; return { ok: false, status: 400, json: async () => ({ error: { message: 'Request contains an invalid argument.' } }) }; };
+  const out = await askGemini({ contents: [] }, { key: 'k', model: 'gemini-2.5-flash', fetcher });
+  ok(tries === 2, 'a 400 that is really a 400 is not retried for ever');
+  ok(/invalid argument/i.test(out.error), 'and the real message is what comes back');
+}
+_resetModel();
+{
+  let bodies = [];
+  const fetcher = async (url, init) => { bodies.push(JSON.parse(init.body)); return reply('fine'); };
+  await askGemini({ contents: [] }, { key: 'k', model: 'gemini-2.0-flash', fetcher });
+  ok(!bodies[0].generationConfig.thinkingConfig, 'an older name is never sent the setting in the first place');
+  ok(bodies.length === 1, 'so it answers first time');
 }
 
 console.log('\nReading the stream Google sends');
@@ -229,6 +249,20 @@ _resetModel();
   ok(out.cut === false, 'a finished answer is not marked');
 }
 ok(genConfig('gemini-2.5-flash').maxOutputTokens === 3000, 'there is room for a long answer now');
+
+_resetModel();
+{
+  // the same must hold for the streamed path, which is the one the Assistant page uses
+  let bodies = [];
+  const fetcher = async (url, init) => {
+    bodies.push(JSON.parse(init.body));
+    if (bodies.length === 1) return { ok: false, status: 400, json: async () => ({ error: { message: 'Request contains an invalid argument.' } }) };
+    return stream(piece('hello', 'STOP'));
+  };
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'gemini-2.5-flash', fetcher });
+  ok(out.text === 'hello', 'the streamed path recovers from that 400 the same way');
+  ok(bodies.length === 2 && !bodies[1].generationConfig.thinkingConfig, 'by dropping the setting, not by changing model');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
