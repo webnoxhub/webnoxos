@@ -11,6 +11,10 @@ import { readJson } from '../lib/invites.js';
 import { checkAsk, buildRequest, askGemini, streamGemini, csvUrl, trimCsv } from '../lib/ai.js';
 import { userClient, workspaceDigest } from '../lib/ai-digest.js';
 
+// Gemini can take a while on a long answer, and the function must stay alive for the whole stream or the
+// answer stops mid sentence. 60 seconds is the most the Hobby plan allows.
+export const maxDuration = 60;
+
 export const makeHandler = (guard, deps = {}) => async function handler(req, res) {
   const g = await guard(req);
   if (!g.ok) return send(res, g.status, { error: g.error });
@@ -65,7 +69,7 @@ export const makeHandler = (guard, deps = {}) => async function handler(req, res
     push({ open: true });
     const out = await (deps.streamGemini || streamGemini)({ ...request }, { ...deps, onText: (piece) => push({ t: piece }) });
     if (out.error) push({ error: out.error });
-    push({ done: true });
+    push({ done: true, cut: !!out.cut });
     return res.end();
   }
 

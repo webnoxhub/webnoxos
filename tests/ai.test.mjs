@@ -1,5 +1,6 @@
 // The assistant's server side: what it sends, what it accepts, and how it copes when Google says no.
 // Run: node tests/ai.test.mjs
+import { readFileSync } from 'node:fs';
 import { buildRequest, checkAsk, readReply, csvUrl, trimCsv, askGemini, streamGemini, listModels, readSse, genConfig, _resetModel, MAX_QUESTION, MAX_CONTEXT, FALLBACKS, KEEP_TURNS } from '../lib/ai.js';
 
 let pass = 0, fail = 0;
@@ -127,7 +128,7 @@ ok(genConfig('gemini-2.5-flash').thinkingConfig.thinkingBudget === 0, 'a 2.5 mod
 ok(genConfig('gemini-flash-latest').thinkingConfig.thinkingBudget === 0, 'so is a -latest name');
 ok(!genConfig('gemini-2.0-flash').thinkingConfig, 'an older name is not sent a setting it does not know');
 ok(!genConfig('gemini-2.5-flash', false).thinkingConfig, 'and it can be left off on purpose');
-ok(genConfig('gemini-2.5-flash').maxOutputTokens === 1400, 'the rest of the settings are still there');
+ok(genConfig('gemini-2.5-flash').temperature === 0.4, 'the rest of the settings are still there');
 
 _resetModel();
 {
@@ -193,6 +194,41 @@ _resetModel();
 }
 _resetModel();
 ok(/not set up yet/i.test((await streamGemini({}, { key: '' })).error), 'with no key it says what is missing');
+
+
+console.log('\nThe notes an Admin writes can actually be saved');
+{
+  const schema = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/20261206_ai_notes_grant.sql', import.meta.url), 'utf8');
+  ok(schema.includes(sql.trim()), 'the migration is in schema.sql, so a fresh database gets it too');
+  ok(/add column if not exists ai_notes/.test(schema), 'the column is there');
+  // Writes to this table are granted column by column, so a new column needs its own grant or every
+  // save comes back as "You don't have permission to do that", even for an Admin.
+  ok(/grant update \(ai_notes\) on public\.app_settings to authenticated;/.test(schema), 'and the column is granted, not just created');
+  ok(/create policy settings_admin_update on public\.app_settings/.test(schema), 'the row policy still decides who may write');
+}
+
+
+console.log('\nAn answer that stops part way is kept and marked, not thrown away');
+_resetModel();
+{
+  const half = (t, why) => ({ ok: true, status: 200, body: { getReader: () => { let i = 0; const e = new TextEncoder();
+    const lines = [`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: why }] })}\n\n`];
+    return { read: async () => (i < lines.length ? { value: e.encode(lines[i++]), done: false } : { value: undefined, done: true }) }; } } });
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'm', fetcher: async () => half('Here are the first twelve', 'MAX_TOKENS') });
+  ok(out.text === 'Here are the first twelve', 'the part that did arrive is kept');
+  ok(out.cut === true, 'and it is marked as cut short');
+  ok(!out.error, 'it is not reported as a failure, because it is not one');
+}
+_resetModel();
+{
+  const whole = (t) => ({ ok: true, status: 200, body: { getReader: () => { let i = 0; const e = new TextEncoder();
+    const lines = [`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: 'STOP' }] })}\n\n`];
+    return { read: async () => (i < lines.length ? { value: e.encode(lines[i++]), done: false } : { value: undefined, done: true }) }; } } });
+  const out = await streamGemini({ contents: [] }, { key: 'k', model: 'm', fetcher: async () => whole('All of it.') });
+  ok(out.cut === false, 'a finished answer is not marked');
+}
+ok(genConfig('gemini-2.5-flash').maxOutputTokens === 3000, 'there is room for a long answer now');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -9,7 +9,26 @@ import { esc, icon, toast, copyText, openModal, busy } from '../ui.js';
 import { cleanHtml } from '../rich-text.js';
 import { askStream, mark } from '../assistant.js';
 
+// The conversation is kept on this machine, under this person's own id, so two people sharing a computer
+// never see each other's. sessionStorage lost it the moment the tab was closed or the session was renewed,
+// which is why the chat kept emptying itself. localStorage keeps it, and anything older than a week goes.
 const KEY = 'ehos.assistantTalk';
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+function loadTalk(mine) {
+  for (const k of Object.keys(localStorage)) {               // drop other people's and anything stale
+    if (!k.startsWith(`${KEY}.`)) continue;
+    try {
+      const held = JSON.parse(localStorage.getItem(k) || 'null');
+      if (k !== `${KEY}.${mine}` || !held || Date.now() - (held.at || 0) > WEEK) localStorage.removeItem(k);
+    } catch { localStorage.removeItem(k); }
+  }
+  try {
+    const held = JSON.parse(localStorage.getItem(`${KEY}.${mine}`) || 'null');
+    if (Array.isArray(held?.talk)) return held.talk;
+  } catch { /* start fresh */ }
+  try { return JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch { return []; }   // carry the old one over
+}
 const SUGGEST = [
   ['Leads', ['Which leads are still open, and who has each one?', 'Which leads have had no contact for two weeks?', 'What is the total value sitting in the pipeline?']],
   ['Work', ['What should the team finish first this week?', 'Which tasks are past their due date?', 'Where is each project up to?']],
@@ -18,8 +37,8 @@ const SUGGEST = [
 ];
 
 export async function render({ el }) {
-  let talk = [];
-  try { talk = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch { /* start fresh */ }
+  const mine = state.profile?.id || 'me';
+  let talk = loadTalk(mine);
   let busyNow = false;
 
   el.innerHTML = `
@@ -47,11 +66,18 @@ export async function render({ el }) {
   document.documentElement.classList.add('ai-full');
   window.scrollTo(0, 0);
 
-  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(talk.slice(-40))); } catch { /* full */ } }
+  function save() {
+    try { localStorage.setItem(`${KEY}.${mine}`, JSON.stringify({ at: Date.now(), talk: talk.slice(-40) })); } catch { /* full */ }
+    try { sessionStorage.removeItem(KEY); } catch { /* fine */ }
+  }
 
+  // An answer that was cut off still says most of what was asked, so it is kept and marked rather than
+  // thrown away, and the line below tells the person it is only part of one.
+  const CUT = `<p class="ai-cut">${icon('info', 12)}<span>That answer stopped before the end. Ask for a narrower slice of it, or say carry on.</span></p>`;
   const bubble = (t) => (t.me
     ? `<div class="as-me ai-in">${esc(t.text)}</div>`
     : `<div class="as-it ai-in${t.error ? ' is-bad' : ''}">${t.error ? esc(t.text) : cleanHtml(mark(t.text))}
+         ${t.cut ? CUT : ''}
          ${t.error ? '' : `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(t.text)}">${icon('copy', 13)} Copy</button>`}</div>`);
 
   // While an answer is being written it sits in a bubble of its own, filled in as the words land.
@@ -109,14 +135,15 @@ export async function render({ el }) {
     } catch (err) { out = { error: err.message }; }
 
     // Finish that same bubble off in place rather than swapping a new one in, so nothing jumps.
-    const answer = { text: out.text || out.error, error: !out.text };
+    const answer = { text: out.text || out.error, error: !out.text, cut: !!out.cut };
     talk.push(answer);
     live.classList.remove('is-live');
     live.querySelector('.ai-dots')?.remove();
     if (answer.error) { live.classList.add('is-bad'); into.textContent = answer.text; }
     else {
       into.innerHTML = cleanHtml(mark(answer.text));
-      live.insertAdjacentHTML('beforeend', `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(answer.text)}">${icon('copy', 13)} Copy</button>`);
+      live.insertAdjacentHTML('beforeend', (answer.cut ? CUT : '')
+        + `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(answer.text)}">${icon('copy', 13)} Copy</button>`);
     }
     busyNow = false; go.disabled = false;
     save(); toBottom(); ta.focus();

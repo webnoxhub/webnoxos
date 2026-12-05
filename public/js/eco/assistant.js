@@ -182,25 +182,28 @@ export async function askStream(payload, onText = () => {}) {
   }
 
   const reader = res.body.getReader(), decoder = new TextDecoder();
-  let buffer = '', whole = '', bad = '';
+  let buffer = '', whole = '', bad = '', ended = false, cut = false;
   const take = (line) => {
     if (!line.startsWith('data:')) return;
     let o; try { o = JSON.parse(line.slice(5)); } catch { return; }
     if (o.t) { whole += o.t; onText(whole); }
     if (o.error) bad = o.error;
+    if (o.done) { ended = true; cut = cut || !!o.cut; }
   };
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      let cut;
-      while ((cut = buffer.indexOf('\n')) >= 0) { take(buffer.slice(0, cut).trim()); buffer = buffer.slice(cut + 1); }
+      let at;
+      while ((at = buffer.indexOf('\n')) >= 0) { take(buffer.slice(0, at).trim()); buffer = buffer.slice(at + 1); }
     }
   } catch { if (!whole) return { error: 'The answer stopped halfway. Ask again.' }; }
   take(buffer.trim());
 
-  if (whole.trim()) return { text: whole.trim() };
+  // The server signs off with a done line. Without one the connection was dropped part way through,
+  // so the answer on screen is only half of what was being written. Say so rather than leave it hanging.
+  if (whole.trim()) return { text: whole.trim(), cut: cut || !ended };
   return { error: bad || 'No answer came back.' };
 }
 
