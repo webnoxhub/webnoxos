@@ -72,10 +72,11 @@ export async function render({ el, params }) {
     <div class="page-head">
       <div><h1>Leads</h1><p>Every prospect from first contact to a converted client.</p></div>
       <div class="actions">
-        <button class="btn" id="share">${icon('share', 15)}Share lead form</button>
-        ${canEdit ? `<button class="btn" id="import">${icon('upload', 15)}Import CSV</button><button class="btn btn-primary" id="new">${icon('plus', 15)}New lead</button>` : ''}
+        <button class="btn m-icon" id="share" title="Share lead form" aria-label="Share lead form">${icon('share', 15)}<span>Share lead form</span></button>
+        ${canEdit ? `<button class="btn m-icon" id="import" title="Import CSV" aria-label="Import CSV">${icon('upload', 15)}<span>Import CSV</span></button><button class="btn btn-primary" id="new">${icon('plus', 15)}New lead</button>` : ''}
       </div>
     </div>
+    <div class="lead-controls">
     <div class="toolbar" id="lead-filters">
       <div class="seg" role="group" aria-label="Stage" id="status"></div>
       <details id="more-filter" style="position:relative">
@@ -96,6 +97,7 @@ export async function render({ el, params }) {
       </select>
       ${canAssign ? '<button class="btn btn-sm btn-ghost" type="button" id="unassigned-count" aria-label="Show unassigned leads"></button>' : ''}
     </div>
+    </div>
     <div id="bulk-bar" role="region" aria-label="Bulk actions for selected leads">
       <span class="bulk-count" id="bulk-count"></span>
       ${canAssign ? '<select class="select" id="bulk-assign" aria-label="Assign selected leads"></select>' : ''}
@@ -104,7 +106,7 @@ export async function render({ el, params }) {
       <span style="flex:1"></span>
       <button class="btn btn-sm btn-ghost" type="button" id="bulk-clear">Clear selection</button>
     </div>
-    <section class="panel"><div class="table-wrap" id="table">${loadingBlock(5)}</div></section>`;
+    <section class="panel lead-list"><div class="table-wrap" id="table">${loadingBlock(5)}</div></section>`;
   const table = el.querySelector('#table');
   const uploaderOptions = el.querySelector('#uploaders');
   const teamFilter = el.querySelector('#team-filter');
@@ -205,7 +207,7 @@ export async function render({ el, params }) {
     }
     if (!list.length) { table.innerHTML = emptyState('No leads match these filters'); return; }
     const reps = dir.filter((d) => d.roles.includes('sales_rep') && d.status !== 'inactive');
-    table.innerHTML = `<table class="table caps">
+    table.innerHTML = `<table class="table caps lead-table">
       <thead><tr><th class="lead-pick"><input type="checkbox" id="pick-all" aria-label="Select all leads shown"></th><th>Lead / company</th><th>Service</th><th>Pipeline status</th><th>Assigned to</th><th>Agent</th><th>Contact &amp; outreach</th><th>Next follow-up</th><th class="r">Actions</th></tr></thead>
       <tbody>${list.map((l) => {
         const rep = dirName(dir, l.assigned_to);
@@ -215,19 +217,19 @@ export async function render({ el, params }) {
         const fu = l.next_follow_up;
         return `<tr class="${l.status === 'won' ? 'won' : ''}${selected.has(l.id) ? ' picked' : ''}" data-id="${l.id}">
         <td class="lead-pick"><input type="checkbox" data-pick="${l.id}" ${selected.has(l.id) ? 'checked' : ''} aria-label="Select ${esc(l.contact_name || l.company)}"></td>
-        <td><div style="font-weight:600">${esc(l.contact_name || l.company)}</div><div class="small muted">${esc(l.contact_name ? l.company : (l.industry || ''))}</div>
+        <td class="lc-name"><div style="font-weight:600">${esc(l.contact_name || l.company)}</div><div class="small muted">${esc(l.contact_name ? l.company : (l.industry || ''))}</div>
           ${l.client_id ? `<div class="client-chip">${icon('check', 11)}Client</div>` : ''}</td>
-        <td><div>${esc(l.service || l.industry || '—')}</div><span class="prio-pill ${esc(l.priority)}">${esc(PRIORITIES[l.priority] || l.priority)}</span></td>
-        <td>${canEdit && !l.client_id
+        <td class="lc-svc"><div>${esc(l.service || l.industry || '—')}</div><span class="prio-pill ${esc(l.priority)}">${esc(PRIORITIES[l.priority] || l.priority)}</span></td>
+        <td class="lc-stage">${canEdit && !l.client_id
           ? `<select class="stage-select" data-stage="${esc(l.status)}" data-stage-for="${l.id}" aria-label="Pipeline status for ${esc(l.company)}">${Object.entries(STAGES).map(([k, v]) => `<option value="${k}" ${l.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`
           : `<select class="stage-select" data-stage="${esc(l.status)}" disabled aria-label="Pipeline status"><option>${l.client_id ? 'Converted' : esc(STAGES[l.status])}</option></select>`}</td>
-        <td>${canAssign && !l.client_id
+        <td class="lc-rep">${canAssign && !l.client_id
           ? `<select class="assign-select ${l.assigned_to ? 'set' : ''}" data-assign-for="${l.id}" aria-label="Sales representative for ${esc(l.company)}"><option value="">Unassigned</option>${reps.map((r) => `<option value="${r.id}" ${l.assigned_to === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}${l.assigned_to && !reps.some((r) => r.id === l.assigned_to) ? `<option value="${l.assigned_to}" selected>${esc(rep || 'Former member')}</option>` : ''}</select>`
           : rep ? `<div class="row" style="gap:8px"><span class="mini-av">${initial(rep)}</span><span>${esc(rep)}</span></div>` : '<span class="muted small">Unassigned</span>'}</td>
-        <td><div>${esc(uploader)}</div>${l.source ? `<div class="muted" style="font-size:11px;white-space:nowrap">(via ${esc(l.source)})</div>` : ''}</td>
-        <td>${outreachBlock({ phone: l.phone, email: l.email, wa })}</td>
-        <td class="small">${fu ? `<span class="due ${fu < todayStr() ? 'over' : fu === todayStr() ? 'soon' : ''}">${esc(fmtDate(fu))}</span>` : '<span class="muted">None</span>'}</td>
-        <td class="r"><button class="btn btn-sm btn-soft" data-open="${l.id}">Workspace ${icon('arrowRight', 13)}</button></td>
+        <td class="lc-agent" data-label="Agent"><div>${esc(uploader)}</div>${l.source ? `<div class="muted" style="font-size:11px;white-space:nowrap">(via ${esc(l.source)})</div>` : ''}</td>
+        <td class="lc-out">${outreachBlock({ phone: l.phone, email: l.email, wa })}</td>
+        <td class="small lc-fu" data-label="Follow-up">${fu ? `<span class="due ${fu < todayStr() ? 'over' : fu === todayStr() ? 'soon' : ''}">${esc(fmtDate(fu))}</span>` : '<span class="muted">None</span>'}</td>
+        <td class="r lc-open"><button class="btn btn-sm btn-soft" data-open="${l.id}">Workspace ${icon('arrowRight', 13)}</button></td>
       </tr>`; }).join('')}</tbody></table>`;
     syncPickAll();
     refit();
