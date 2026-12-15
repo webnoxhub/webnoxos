@@ -14,7 +14,9 @@ export function stickyTableHead(wrap) {
     // never let the table start above the page header, however far the page itself has scrolled
     const floor = (topbar?.getBoundingClientRect().bottom || 0) + (pageHead?.offsetHeight || 0);
     const top = Math.max(wrap.getBoundingClientRect().top, floor);
-    const h = Math.round(window.innerHeight - top - 14);
+    // stop right above the footer, so the rows reach the bottom and the page has no empty strip to scroll into
+    const foot = document.querySelector('.app-foot')?.offsetHeight || 0;
+    const h = Math.round(window.innerHeight - top - foot - 4);
     const want = h > 260 ? h : 0;
     if (Math.abs(want - last) < 2) return;
     last = want;
