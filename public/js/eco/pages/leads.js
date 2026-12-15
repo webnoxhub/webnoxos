@@ -3,7 +3,7 @@ import { supabase } from '../supabase.js';
 import { state, can } from '../state.js';
 import { q, rpc, loadDirectory, dirName } from '../data.js';
 import { esc, icon, emptyState, loadingBlock, on, openDrawer, closeDrawer, openModal, confirmDialog, toast, busy, copyText, downloadCSV } from '../ui.js';
-import { fmtDate, fmtDateOfIso, fmtRelative, todayStr, localDate, startOfWeek } from '../time.js';
+import { fmtDate, fmtDateOfIso, fmtRelative, todayStr, localDate, startOfWeek, startOfMonth, addDays } from '../time.js';
 import { STAGES, PRIORITIES, leadFormHTML, bindLeadForm, readLeadForm, fmtBudget } from '../lead-options.js';
 import { stickyTableHead } from '../sticky-table.js';
 import { outreachBlock, bindOutreach } from '../contact-menu.js';
@@ -33,6 +33,7 @@ export async function render({ el, params }) {
   let search = '';
   const uploaders = new Set();
   const selected = new Set();
+  const more = { agent: '', rep: '', priority: '', source: '', industry: '', country: '', followup: '', added: '' };
   let visibleIds = [];
   const canEdit = can('leads', 'edit');
   const canAssign = canAssignLeads();
@@ -40,7 +41,11 @@ export async function render({ el, params }) {
   el.innerHTML = `
     <style>
       html:has(#lead-filters) { scrollbar-gutter: stable; }
-      #lead-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+      #lead-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; }
+      #more-filter[open] > summary, #more-filter[data-active] > summary { color: var(--accent); border-color: var(--accent); }
+      #more-filter .mf-grid { display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 10px; }
+      #more-filter label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+      #more-filter .select { width: 100%; }
       #lead-filters .seg { flex-wrap: wrap; overflow: visible; }
       #lead-filters .seg button { padding-inline: 8px; }
       #lead-filters .count { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
@@ -73,6 +78,11 @@ export async function render({ el, params }) {
     </div>
     <div class="toolbar" id="lead-filters">
       <div class="seg" role="group" aria-label="Stage" id="status"></div>
+      <details id="more-filter" style="position:relative">
+        <summary class="btn" style="cursor:pointer">${icon('filter', 15)} Filters<span id="more-count"></span></summary>
+        <div class="panel" id="more-panel" role="group" aria-label="More lead filters"
+          style="position:absolute;z-index:6;inset-inline-end:0;width:max-content;max-width:min(380px,90vw);padding:14px;margin-top:4px"></div>
+      </details>
       <details id="team-filter" style="position:relative">
         <summary class="btn" style="cursor:pointer">${icon('users', 15)} Team</summary>
         <div class="panel" id="uploaders" role="group" aria-label="Filter by lead uploader"
@@ -112,10 +122,69 @@ export async function render({ el, params }) {
   };
   const labels = [['all', 'All'], ['open', 'Open'], ...OPEN.map((k) => [k, STAGES[k]]), ['won', 'Won'], ['converted', 'Converted to client'], ['lost', 'Lost']];
 
+  // ---------- More filters (priority, source, category, country, follow-up, added) ----------
+  const morePanel = el.querySelector('#more-panel');
+  const moreFilter = el.querySelector('#more-filter');
+  const distinct = (key) => [...new Set(leads.map((l) => (l[key] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  function fillMore() {
+    const sel = (key, label, opts) => `<label>${label}<select class="select" data-more="${key}"><option value="">Any</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${more[key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    const pairs = (arr) => arr.map((x) => [x, x]);
+    const uploaderText = (l) => dirName(dir, uploaderId(l)) || (!l.created_by && l.agent_name) || (uploaderId(l) ? 'Former member' : 'Public form');
+    const agentOpts = [...new Set(leads.map(uploaderText))].sort((a, b) => a.localeCompare(b)).map((x) => [x, x]);
+    const repIds = [...new Set(leads.map((l) => l.assigned_to).filter(Boolean))];
+    const repOpts = [['-', 'Unassigned'], ...repIds.map((id) => [id, dirName(dir, id) || 'Former member']).sort((a, b) => a[1].localeCompare(b[1]))];
+    agentOf = uploaderText;
+    morePanel.innerHTML = `<div class="mf-grid">
+      ${sel('agent', 'Agent', agentOpts)}
+      ${sel('rep', 'Assigned to', repOpts)}
+      ${sel('priority', 'Priority', Object.entries(PRIORITIES))}
+      ${sel('source', 'Source', pairs(distinct('source')))}
+      ${sel('industry', 'Category', pairs(distinct('industry')))}
+      ${sel('country', 'Country', pairs(distinct('country')))}
+      ${sel('followup', 'Next follow-up', [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'Next 7 days'], ['none', 'No follow-up']])}
+      ${sel('added', 'Added', [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['30', 'Last 30 days']])}
+    </div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-sm btn-ghost" type="button" data-more-clear>Clear filters</button></div>`;
+    syncMore();
+  }
+  function syncMore() {
+    const n = Object.values(more).filter(Boolean).length;
+    moreFilter.toggleAttribute('data-active', n > 0);
+    el.querySelector('#more-count').textContent = n ? ` (${n})` : '';
+  }
+  let agentOf = () => '';
+  function passesMore(l) {
+    if (more.agent && agentOf(l) !== more.agent) return false;
+    if (more.rep && (more.rep === '-' ? l.assigned_to : l.assigned_to !== more.rep)) return false;
+    if (more.priority && l.priority !== more.priority) return false;
+    if (more.source && (l.source || '').trim() !== more.source) return false;
+    if (more.industry && (l.industry || '').trim() !== more.industry) return false;
+    if (more.country && (l.country || '').trim() !== more.country) return false;
+    if (more.followup) {
+      const t = todayStr(); const fu = l.next_follow_up;
+      if (more.followup === 'none' ? fu : !fu) return false;
+      if (more.followup === 'overdue' && !(fu < t)) return false;
+      if (more.followup === 'today' && fu !== t) return false;
+      if (more.followup === 'week' && !(fu >= t && fu <= addDays(t, 7))) return false;
+    }
+    if (more.added) {
+      const t = todayStr(); const d = localDate(l.created_at);
+      const from = more.added === 'today' ? t : more.added === 'week' ? startOfWeek(t) : more.added === 'month' ? startOfMonth(t) : addDays(t, -29);
+      if (d < from) return false;
+    }
+    return true;
+  }
+  morePanel.addEventListener('change', (e) => {
+    const box = e.target.closest('[data-more]'); if (!box) return;
+    more[box.dataset.more] = box.value; syncMore(); draw();
+  });
+  morePanel.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-more-clear]')) return;
+    for (const k of Object.keys(more)) more[k] = '';
+    fillMore(); draw();
+  });
+
   function draw() {
-    const filteredByUploader = uploaders.size
-      ? leads.filter((lead) => uploaders.has(uploaderId(lead)))
-      : leads;
+    const filteredByUploader = leads.filter((lead) => (!uploaders.size || uploaders.has(uploaderId(lead))) && passesMore(lead));
     const waiting = filteredByUploader.filter((l) => !l.assigned_to && !l.client_id && OPEN.includes(l.status)).length;
     if (unassignedCount) {
       unassignedCount.textContent = `${waiting} unassigned`;
@@ -244,6 +313,7 @@ export async function render({ el, params }) {
     const leadIds = new Set(leads.map((l) => l.id));
     for (const id of selected) if (!leadIds.has(id)) selected.delete(id);
     fillAssignOptions();
+    if (!moreFilter.open) fillMore();
     uploaderOptions.innerHTML = '<label class="row"><input type="checkbox" value=""> All</label>' +
       members.map((member) => `<label class="row" style="margin-top:8px"><input type="checkbox"
         value="${esc(member.id)}"> ${esc(member.name || 'Team member')}</label>`).join('');
