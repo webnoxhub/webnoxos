@@ -125,7 +125,8 @@ ok(/busy/i.test(allBusy.error) && /minute/i.test(allBusy.error), 'when every mod
 
 console.log('\nThinking is turned off, where the model takes the setting');
 ok(genConfig('gemini-2.5-flash').thinkingConfig.thinkingBudget === 0, 'a 2.5 model is told not to think first');
-ok(genConfig('gemini-flash-latest').thinkingConfig.thinkingBudget === 0, 'so is a -latest name');
+ok(genConfig('gemini-flash-latest').thinkingConfig.thinkingLevel === 'minimal' && genConfig('gemini-flash-latest').thinkingConfig.thinkingBudget === undefined, 'a -latest name (Gemini 3 now) is asked for the lowest thinking level, not the old budget');
+ok(genConfig('gemini-3.6-flash').thinkingConfig.thinkingLevel === 'minimal', 'and so is any Gemini 3 or later name');
 ok(!genConfig('gemini-2.0-flash').thinkingConfig, 'an older name is not sent a setting it does not know');
 ok(!genConfig('gemini-2.5-flash', false).thinkingConfig, 'and it can be left off on purpose');
 ok(genConfig('gemini-2.5-flash').temperature === 0.4, 'the rest of the settings are still there');

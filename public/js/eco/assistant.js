@@ -177,16 +177,17 @@ export async function askStream(payload, onText = () => {}) {
   const kind = res.headers.get('content-type') || '';
   if (!res.ok || !/event-stream/i.test(kind) || !res.body?.getReader) {
     const out = await res.json().catch(() => ({}));
-    if (res.ok && out.text) { onText(out.text); return { text: out.text }; }
+    if (res.ok && out.text) { onText(out.text); return { text: out.text, sheet: out.sheet || null }; }
     return { error: out.error || `The assistant answered with ${res.status}.` };
   }
 
   const reader = res.body.getReader(), decoder = new TextDecoder();
-  let buffer = '', whole = '', bad = '', ended = false, cut = false;
+  let buffer = '', whole = '', bad = '', ended = false, cut = false, sheet = null;
   const take = (line) => {
     if (!line.startsWith('data:')) return;
     let o; try { o = JSON.parse(line.slice(5)); } catch { return; }
     if (o.t) { whole += o.t; onText(whole); }
+    if (o.sheet?.csv) sheet = o.sheet;              // a sheet asked for in the question, ready to download
     if (o.error) bad = o.error;
     if (o.done) { ended = true; cut = cut || !!o.cut; }
   };
@@ -203,7 +204,7 @@ export async function askStream(payload, onText = () => {}) {
 
   // The server signs off with a done line. Without one the connection was dropped part way through,
   // so the answer on screen is only half of what was being written. Say so rather than leave it hanging.
-  if (whole.trim()) return { text: whole.trim(), cut: cut || !ended };
+  if (whole.trim()) return { text: whole.trim(), cut: cut || !ended, sheet };
   return { error: bad || 'No answer came back.' };
 }
 

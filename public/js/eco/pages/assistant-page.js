@@ -29,7 +29,20 @@ function loadTalk(mine) {
   } catch { /* start fresh */ }
   try { return JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch { return []; }   // carry the old one over
 }
+// A sheet the assistant made is a CSV file the browser saves. The byte order mark lets Excel read Urdu
+// names and currency signs correctly.
+function download(sheet) {
+  const blob = new Blob(['\ufeff' + sheet.csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = String(sheet.name || 'sheet.csv').replace(/[^\w.-]+/g, '-');
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const MAX_KEEP_CSV = 300_000;   // a bigger sheet still downloads, it just is not kept for later
+
 const SUGGEST = [
+  ['Sales', ['How many sales does each person have?', 'Give me a sheet of my open sales', 'How many won sales do I have?']],
   ['Leads', ['Which leads are still open, and who has each one?', 'Which leads have had no contact for two weeks?', 'What is the total value sitting in the pipeline?']],
   ['Work', ['What should the team finish first this week?', 'Which tasks are past their due date?', 'Where is each project up to?']],
   ['Money', ['Which invoices are unpaid?', 'What are we billing every month right now?']],
@@ -67,7 +80,8 @@ export async function render({ el }) {
   window.scrollTo(0, 0);
 
   function save() {
-    try { localStorage.setItem(`${KEY}.${mine}`, JSON.stringify({ at: Date.now(), talk: talk.slice(-40) })); } catch { /* full */ }
+    const keep = talk.slice(-40).map((t) => (t.sheet && t.sheet.csv.length > MAX_KEEP_CSV ? { ...t, sheet: null } : t));
+    try { localStorage.setItem(`${KEY}.${mine}`, JSON.stringify({ at: Date.now(), talk: keep })); } catch { /* full */ }
     try { sessionStorage.removeItem(KEY); } catch { /* fine */ }
   }
 
@@ -78,7 +92,14 @@ export async function render({ el }) {
     ? `<div class="as-me ai-in">${esc(t.text)}</div>`
     : `<div class="as-it ai-in${t.error ? ' is-bad' : ''}">${t.error ? esc(t.text) : cleanHtml(mark(t.text))}
          ${t.cut ? CUT : ''}
-         ${t.error ? '' : `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(t.text)}">${icon('copy', 13)} Copy</button>`}</div>`);
+         ${t.error ? '' : actions(t)}</div>`);
+  // Copy, and Download when the answer came with a sheet. The sheet is looked up by its place in the
+  // conversation, so its contents never go through an attribute.
+  function actions(t) {
+    const at = talk.indexOf(t);
+    const dl = t.sheet?.csv ? `<button class="btn btn-primary btn-sm as-copy" data-sheet="${at}">${icon('download', 13)} Download sheet (${Number(t.sheet.rows) || 0} rows)</button>` : '';
+    return `${dl}<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(t.text)}">${icon('copy', 13)} Copy</button>`;
+  }
 
   // While an answer is being written it sits in a bubble of its own, filled in as the words land.
   const liveBubble = () => `<div class="as-it ai-in is-live"><div class="ai-stream"></div><span class="ai-dots"><i></i><i></i><i></i></span></div>`;
@@ -103,6 +124,8 @@ export async function render({ el }) {
   el.addEventListener('click', async (e) => {
     const tryIt = e.target.closest('[data-try]');
     if (tryIt) { ta.value = tryIt.dataset.try; ta.focus(); return; }
+    const sh = e.target.closest('[data-sheet]');
+    if (sh) { const t = talk[Number(sh.dataset.sheet)]; if (t?.sheet?.csv) download(t.sheet); else toast('That sheet is no longer here. Ask for it again.'); return; }
     const cp = e.target.closest('[data-copy]');
     if (cp) { toast(await copyText(cp.dataset.copy) ? 'Copied' : 'Could not copy'); return; }
     if (e.target.closest('#aiFresh')) { talk = []; save(); paint(); ta.focus(); return; }
@@ -136,14 +159,15 @@ export async function render({ el }) {
 
     // Finish that same bubble off in place rather than swapping a new one in, so nothing jumps.
     const answer = { text: out.text || out.error, error: !out.text, cut: !!out.cut };
+    if (out.text && out.sheet?.csv) answer.sheet = out.sheet;
     talk.push(answer);
     live.classList.remove('is-live');
     live.querySelector('.ai-dots')?.remove();
     if (answer.error) { live.classList.add('is-bad'); into.textContent = answer.text; }
     else {
       into.innerHTML = cleanHtml(mark(answer.text));
-      live.insertAdjacentHTML('beforeend', (answer.cut ? CUT : '')
-        + `<button class="btn btn-ghost btn-sm as-copy" data-copy="${esc(answer.text)}">${icon('copy', 13)} Copy</button>`);
+      live.insertAdjacentHTML('beforeend', (answer.cut ? CUT : '') + actions(answer));
+      if (answer.sheet) download(answer.sheet);      // they asked for the sheet, so it comes straight down
     }
     busyNow = false; go.disabled = false;
     save(); toBottom(); ta.focus();
