@@ -2,7 +2,7 @@
 import { supabase } from '../supabase.js';
 import { state, can } from '../state.js';
 import { q, rpc, loadDirectory, dirName } from '../data.js';
-import { esc, icon, emptyState, loadingBlock, on, openDrawer, closeDrawer, openModal, confirmDialog, toast, busy, copyText } from '../ui.js';
+import { esc, icon, emptyState, loadingBlock, on, openDrawer, closeDrawer, openModal, confirmDialog, toast, busy, copyText, downloadCSV } from '../ui.js';
 import { fmtDate, fmtDateOfIso, fmtRelative, todayStr, localDate, startOfWeek } from '../time.js';
 import { STAGES, PRIORITIES, leadFormHTML, bindLeadForm, readLeadForm, fmtBudget } from '../lead-options.js';
 import { stickyTableHead } from '../sticky-table.js';
@@ -32,6 +32,8 @@ export async function render({ el, params }) {
   let scope = params.get('scope') || 'all';
   let search = '';
   const uploaders = new Set();
+  const selected = new Set();
+  let visibleIds = [];
   const canEdit = can('leads', 'edit');
   const canAssign = canAssignLeads();
 
@@ -50,6 +52,17 @@ export async function render({ el, params }) {
       }
       #unassigned-count:hover { background: #FEF3C7; border-color: #FCD34D; }
       #unassigned-count[data-visible] { visibility: visible; }
+      .lead-pick { width: 1%; padding-inline-end: 0 !important; }
+      .lead-pick input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+      .table tr.picked td { background: var(--accent-bg); }
+      #bulk-bar {
+        display: none; margin-bottom: 12px; padding: 10px 14px;
+        align-items: center; gap: 10px; flex-wrap: wrap;
+        background: var(--accent-bg); border: 1px solid var(--accent); border-radius: 12px;
+      }
+      #bulk-bar[data-on] { display: flex; }
+      #bulk-bar .bulk-count { font-weight: 600; color: var(--accent-ink); margin-inline-end: 4px; }
+      #bulk-bar .select { width: auto; min-width: 150px; }
     </style>
     <div class="page-head">
       <div><h1>Leads</h1><p>Every prospect from first contact to a converted client.</p></div>
@@ -73,11 +86,22 @@ export async function render({ el, params }) {
       </select>
       ${canAssign ? '<button class="btn btn-sm btn-ghost" type="button" id="unassigned-count" aria-label="Show unassigned leads"></button>' : ''}
     </div>
+    <div id="bulk-bar" role="region" aria-label="Bulk actions for selected leads">
+      <span class="bulk-count" id="bulk-count"></span>
+      ${canAssign ? '<select class="select" id="bulk-assign" aria-label="Assign selected leads"></select>' : ''}
+      ${canEdit ? `<select class="select" id="bulk-status" aria-label="Change status of selected leads"><option value="">Change status…</option>${Object.entries(STAGES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>` : ''}
+      <button class="btn btn-sm" type="button" id="bulk-export">${icon('download', 14)}Export CSV</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-sm btn-ghost" type="button" id="bulk-clear">Clear selection</button>
+    </div>
     <section class="panel"><div class="table-wrap" id="table">${loadingBlock(5)}</div></section>`;
   const table = el.querySelector('#table');
   const uploaderOptions = el.querySelector('#uploaders');
   const teamFilter = el.querySelector('#team-filter');
   const unassignedCount = el.querySelector('#unassigned-count');
+  const bulkBar = el.querySelector('#bulk-bar');
+  const bulkAssign = el.querySelector('#bulk-assign');
+  const bulkStatus = el.querySelector('#bulk-status');
   el.querySelector('#scope').value = scope;
 
   const groups = {
@@ -104,6 +128,8 @@ export async function render({ el, params }) {
     const list = filteredByUploader.filter((l) => groups[status](l)
       && (scope === 'all' || (scope === 'mine' ? (l.created_by === me || l.agent_id === me) : scope === 'unassigned' ? (!l.assigned_to && !l.client_id && OPEN.includes(l.status)) : l.assigned_to === me))
       && (!s || `${l.contact_name || ''} ${l.company} ${l.email || ''} ${l.phone || ''}`.toLowerCase().includes(s)));
+    visibleIds = list.map((l) => l.id);
+    syncBulk();
     if (!leads.length) {
       table.innerHTML = emptyState('No leads yet', canEdit ? 'Add a lead, import a CSV, or share the lead form.' : 'Leads added by the team show up here.', canEdit ? '<button class="btn btn-primary" data-new>New lead</button>' : '');
       return;
@@ -111,14 +137,15 @@ export async function render({ el, params }) {
     if (!list.length) { table.innerHTML = emptyState('No leads match these filters'); return; }
     const reps = dir.filter((d) => d.roles.includes('sales_rep') && d.status !== 'inactive');
     table.innerHTML = `<table class="table caps">
-      <thead><tr><th>Lead / company</th><th>Service</th><th>Pipeline status</th><th>Assigned to</th><th>Agent</th><th>Contact &amp; outreach</th><th>Next follow-up</th><th class="r">Actions</th></tr></thead>
+      <thead><tr><th class="lead-pick"><input type="checkbox" id="pick-all" aria-label="Select all leads shown"></th><th>Lead / company</th><th>Service</th><th>Pipeline status</th><th>Assigned to</th><th>Agent</th><th>Contact &amp; outreach</th><th>Next follow-up</th><th class="r">Actions</th></tr></thead>
       <tbody>${list.map((l) => {
         const rep = dirName(dir, l.assigned_to);
         const uploader = dirName(dir, uploaderId(l)) || (!l.created_by && l.agent_name)
           || (uploaderId(l) ? 'Former member' : 'Public form');
         const wa = waLink(l.phone, l.country);
         const fu = l.next_follow_up;
-        return `<tr class="${l.status === 'won' ? 'won' : ''}" data-id="${l.id}">
+        return `<tr class="${l.status === 'won' ? 'won' : ''}${selected.has(l.id) ? ' picked' : ''}" data-id="${l.id}">
+        <td class="lead-pick"><input type="checkbox" data-pick="${l.id}" ${selected.has(l.id) ? 'checked' : ''} aria-label="Select ${esc(l.contact_name || l.company)}"></td>
         <td><div style="font-weight:600">${esc(l.contact_name || l.company)}</div><div class="small muted">${esc(l.contact_name ? l.company : (l.industry || ''))}</div>
           ${l.client_id ? `<div class="client-chip">${icon('check', 11)}Client</div>` : ''}</td>
         <td><div>${esc(l.service || l.industry || '—')}</div><span class="prio-pill ${esc(l.priority)}">${esc(PRIORITIES[l.priority] || l.priority)}</span></td>
@@ -133,8 +160,78 @@ export async function render({ el, params }) {
         <td class="small">${fu ? `<span class="due ${fu < todayStr() ? 'over' : fu === todayStr() ? 'soon' : ''}">${esc(fmtDate(fu))}</span>` : '<span class="muted">None</span>'}</td>
         <td class="r"><button class="btn btn-sm btn-soft" data-open="${l.id}">Workspace ${icon('arrowRight', 13)}</button></td>
       </tr>`; }).join('')}</tbody></table>`;
+    syncPickAll();
     refit();
   }
+
+  // ---------- Bulk selection ----------
+  function syncPickAll() {
+    const all = table.querySelector('#pick-all');
+    if (!all) return;
+    const picked = visibleIds.filter((id) => selected.has(id)).length;
+    all.checked = picked > 0 && picked === visibleIds.length;
+    all.indeterminate = picked > 0 && picked < visibleIds.length;
+  }
+  function syncBulk() {
+    bulkBar.toggleAttribute('data-on', selected.size > 0);
+    const hidden = [...selected].filter((id) => !visibleIds.includes(id)).length;
+    el.querySelector('#bulk-count').textContent = `${selected.size} selected${hidden ? ` (${hidden} hidden by filters)` : ''}`;
+  }
+  function fillAssignOptions() {
+    if (!bulkAssign) return;
+    const reps = dir.filter((d) => d.roles.includes('sales_rep') && d.status === 'active');
+    bulkAssign.innerHTML = `<option value="">Assign to…</option>${reps.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}${r.id === state.profile.id ? ' (me)' : ''}</option>`).join('')}<option value="-">Unassign</option>`;
+  }
+  const pickedLeads = () => leads.filter((l) => selected.has(l.id));
+  // Row security keeps each update inside this workspace and to what this person may edit.
+  // Converted leads are skipped, as in the table. The ids that really changed come back so the count is honest.
+  async function bulkUpdate(patch, ctl, doneText) {
+    const targets = pickedLeads().filter((l) => !l.client_id).map((l) => l.id);
+    const skipped = selected.size - targets.length;
+    if (!targets.length) { toast('Converted leads cannot be changed here', 'error'); ctl.value = ''; return; }
+    ctl.disabled = true;
+    let done = 0;
+    try {
+      for (let i = 0; i < targets.length; i += 200) {
+        const rows = await q(supabase.from('leads').update(patch).in('id', targets.slice(i, i + 200)).select('id'));
+        done += (rows || []).length;
+      }
+      const missed = targets.length - done;
+      toast(`${doneText(done)}${skipped ? `. ${skipped} converted skipped` : ''}${missed ? `. ${missed} not changed (no permission)` : ''}`);
+      selected.clear();
+      changed();
+    } catch (err) { toast(err.message, 'error'); load(); }
+    finally { ctl.disabled = false; ctl.value = ''; }
+  }
+  bulkAssign?.addEventListener('change', async () => {
+    const v = bulkAssign.value; if (!v) return;
+    const to = v === '-' ? null : v;
+    const n = selected.size;
+    const ok = await confirmDialog({ title: to ? `Assign ${n} ${n === 1 ? 'lead' : 'leads'} to ${dirName(dir, to)}?` : `Unassign ${n} ${n === 1 ? 'lead' : 'leads'}?`, text: to ? 'They get a notification for each lead.' : 'The leads go back to the unassigned pool.', confirm: to ? 'Assign' : 'Unassign' });
+    if (!ok) { bulkAssign.value = ''; return; }
+    await bulkUpdate({ assigned_to: to }, bulkAssign, (d) => (to ? `${d} assigned to ${dirName(dir, to)}` : `${d} unassigned`));
+  });
+  bulkStatus?.addEventListener('change', async () => {
+    const next = bulkStatus.value; if (!next) return;
+    const n = selected.size;
+    const ok = await confirmDialog({ title: `Move ${n} ${n === 1 ? 'lead' : 'leads'} to ${STAGES[next]}?`, confirm: 'Change status' });
+    if (!ok) { bulkStatus.value = ''; return; }
+    await bulkUpdate({ status: next }, bulkStatus, (d) => `${d} moved to ${STAGES[next]}`);
+  });
+  el.querySelector('#bulk-export').addEventListener('click', () => {
+    const rows = pickedLeads();
+    if (!rows.length) return;
+    // A cell that starts like a formula would run in Excel or Sheets; leads can come from the public form.
+    const cellSafe = (v) => { const t = String(v ?? ''); return /^[=@\t\r]|^[+-](?![\d\s(])/.test(t) ? `'${t}` : t; };
+    downloadCSV(`leads_${todayStr()}.csv`, [
+      ['Full name', 'Company', 'Email', 'Phone', 'Website', 'Country', 'Category', 'Service', 'Source', 'Priority', 'Status', 'Assigned to', 'Agent', 'Currency', 'Budget', 'Next follow-up', 'Added', 'Notes'],
+      ...rows.map((l) => [l.contact_name, l.company, l.email, l.phone, l.website, l.country, l.industry, l.service, l.source,
+        PRIORITIES[l.priority] || l.priority, l.client_id ? 'Converted to client' : (STAGES[l.status] || l.status),
+        dirName(dir, l.assigned_to) || '', agentLabel(l, dir), l.currency, l.budget ?? '', l.next_follow_up || '', fmtDateOfIso(l.created_at), l.notes].map(cellSafe)),
+    ]);
+    toast(`${rows.length} ${rows.length === 1 ? 'lead' : 'leads'} exported`);
+  });
+  el.querySelector('#bulk-clear').addEventListener('click', () => { selected.clear(); draw(); });
 
   async function load() {
     [leads, dir] = await Promise.all([
@@ -144,6 +241,9 @@ export async function render({ el, params }) {
     const members = [...dir].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     const memberIds = new Set(members.map((member) => member.id));
     for (const id of uploaders) if (!memberIds.has(id)) uploaders.delete(id);
+    const leadIds = new Set(leads.map((l) => l.id));
+    for (const id of selected) if (!leadIds.has(id)) selected.delete(id);
+    fillAssignOptions();
     uploaderOptions.innerHTML = '<label class="row"><input type="checkbox" value=""> All</label>' +
       members.map((member) => `<label class="row" style="margin-top:8px"><input type="checkbox"
         value="${esc(member.id)}"> ${esc(member.name || 'Team member')}</label>`).join('');
@@ -182,6 +282,16 @@ export async function render({ el, params }) {
   bindOutreach(table);
   const offs = [
     on(table, 'click', '[data-new]', () => openLeadForm()),
+    on(table, 'change', '[data-pick]', (e, box) => {
+      const id = Number(box.dataset.pick);
+      if (box.checked) selected.add(id); else selected.delete(id);
+      box.closest('tr').classList.toggle('picked', box.checked);
+      syncPickAll(); syncBulk();
+    }),
+    on(table, 'change', '#pick-all', (e, box) => {
+      for (const id of visibleIds) { if (box.checked) selected.add(id); else selected.delete(id); }
+      draw();
+    }),
     on(table, 'click', '[data-open]', (e, b) => openLeadDrawer(Number(b.dataset.open))),
     on(table, 'change', '[data-assign-for]', async (e, sel) => {
       const id = Number(sel.dataset.assignFor); const to = sel.value || null;
