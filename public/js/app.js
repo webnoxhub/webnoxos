@@ -54,7 +54,7 @@ async function memberWorld(sb, prof) {
   // Everything the app needs starts downloading at once; the closed-workspace check runs alongside.
   const shellP = import('/js/eco/shell.js');
   initTheme();                                     // dark mode, if this person chose it
-  const cssP = Promise.all([loadCss('/css/eco.css'), loadCss('/css/polish.css')]);
+  const cssP = Promise.all([loadCss('/css/eco.css'), loadCss('/css/polish.css'), loadCss('/css/mobile.css')]);
   loadCss('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap').catch(() => {});
   shellP.catch(() => {}); cssP.catch(() => {});
   const { data: ws } = await sb.from('workspaces').select('id,name,slug,short_code,status,logo_url,logo_only').eq('id', prof.workspace_id).maybeSingle();

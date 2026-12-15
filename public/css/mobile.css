@@ -1,0 +1,138 @@
+/* Phone and small tablet layout for the workspace app.
+   Loaded after eco.css and polish.css, so it only adjusts what those set.
+   Desktop is untouched: every rule sits inside a max-width query. */
+
+/* ---------- Tablet and down (sidebar already slides in at 900px) ---------- */
+@media (max-width: 900px) {
+  .topbar { gap: 8px; }
+  .modal-foot, .drawer-foot { flex-wrap: wrap; }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  /* Spacing: a bit tighter so the work starts higher on the screen */
+  .content { padding: 14px 12px 24px; }
+  .content > .page-head { margin: -14px -12px 12px; padding: 12px 12px 10px; }
+  html.is-scrolled .content > .page-head { padding: 8px 12px; margin-bottom: 10px; }
+  .topbar { padding: 0 10px; gap: 4px; }
+  .panel-head { padding: 12px 14px; }
+  .panel-body { padding: 14px; }
+  .stack { gap: 14px; }
+  .grid-2, .grid-3-1 { gap: 14px; }
+
+  /* Inputs at 16px stop iPhone Safari from zooming in when a field is tapped */
+  .input, .select, .textarea { font-size: 16px; height: 40px; }
+  .textarea { height: auto; }
+  .input-sm, .select-sm { height: 36px; }
+
+  /* Page actions: one tidy row. Buttons marked .m-icon drop their label and keep the icon. */
+  .page-head .actions { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .page-head .actions > .btn, .page-head .actions > a.btn { flex: 1 1 auto; height: 38px; }
+  .page-head .actions > .btn.m-icon { flex: 0 0 38px; width: 38px; padding: 0; }
+  .btn.m-icon > span { display: none; }
+  html.is-scrolled .content > .page-head .actions > .btn { height: 34px; }
+  html.is-scrolled .content > .page-head .actions > .btn.m-icon { flex-basis: 34px; width: 34px; }
+
+  /* Segmented tabs become one swipeable row of chips, never a tall stack */
+  .seg { display: flex; flex-wrap: nowrap; width: 100%; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .seg button { flex: none; height: 32px; scroll-snap-align: start; }
+
+  /* Toolbars: search on its own row, the rest share the row below */
+  .toolbar { gap: 8px; margin-bottom: 12px; }
+  .toolbar .grow { flex: 1 1 100%; min-width: 0; }
+  .toolbar > .select { flex: 1 1 0; min-width: 0; width: auto; }
+
+  /* Tables that stay tables scroll sideways inside their panel, with a hint of the edge */
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  table.table { font-size: 13px; }
+  .table th, .table td { padding: 10px 12px; }
+
+  /* Modals open as a sheet from the bottom, easy to reach with a thumb */
+  .modal, .modal.wide {
+    left: 0; right: 0; top: auto; bottom: 0; transform: none;
+    width: 100%; max-height: 92vh; max-height: 92dvh;
+    border-radius: 16px 16px 0 0; animation: m-sheet .2s cubic-bezier(.2, .8, .2, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal-head { padding: 16px 16px 0; }
+  .modal-body { padding: 14px 16px; }
+  .modal-foot { padding: 12px 16px 16px; }
+  .modal-foot > .btn, .modal-foot > a.btn, .drawer-foot > .btn, .drawer-foot > a.btn { flex: 1 1 auto; height: 40px; }
+
+  /* Drawers fill the screen */
+  .drawer { width: 100vw; }
+
+  /* Toasts sit above the phone's home bar */
+  .toasts { bottom: calc(16px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); }
+}
+@keyframes m-sheet { from { transform: translateY(40px); opacity: 0; } }
+
+/* ---------- Leads ---------- */
+@media (max-width: 640px) {
+  /* All filters in three short rows: stage chips, search, then whose leads + Filters + Team */
+  .lead-controls { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-bottom: 12px; }
+  .lead-controls > .toolbar, .lead-controls > #lead-filters { display: contents; }
+  .lead-controls #lead-filters .seg { grid-column: 1 / -1; grid-row: 1; flex-wrap: nowrap; }
+  .lead-controls .search { grid-column: 1 / -1; grid-row: 2; }
+  .lead-controls #scope { grid-column: 1; grid-row: 3; width: 100% !important; min-width: 0; }
+  .lead-controls #more-filter { grid-column: 2; grid-row: 3; position: static !important; }
+  .lead-controls #team-filter { grid-column: 3; grid-row: 3; position: static !important; }
+  .lead-controls details > summary.btn { height: 40px; padding: 0 12px; }
+  .lead-controls #more-panel, .lead-controls #uploaders {
+    left: 0 !important; right: 0 !important; inset-inline-end: 0 !important;
+    width: auto !important; max-width: none !important; top: auto;
+  }
+  .lead-controls #more-filter .mf-grid { grid-template-columns: 1fr 1fr; }
+  .lead-controls #unassigned-count { display: none; grid-column: 1 / -1; grid-row: 4; inline-size: auto; height: 34px; }
+  .lead-controls #unassigned-count[data-visible] { display: inline-flex; }
+
+  /* Bulk actions stay in reach at the bottom while you pick */
+  #bulk-bar[data-on] { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 12; box-shadow: var(--shadow-pop); padding: 10px 12px; gap: 8px; }
+  #bulk-bar .select { flex: 1 1 140px; min-width: 0; }
+  #bulk-bar > span[style] { display: none; }
+
+  /* The table turns into a list of cards */
+  .lead-list { border: 0; background: none; }
+  .lead-list .table-wrap.head-sticky { max-height: none !important; overflow: visible; }
+  .lead-table, .lead-table tbody { display: block; }
+  .lead-table thead { display: block; }
+  .lead-table thead tr { display: flex; align-items: center; gap: 10px; padding: 0 4px 8px; }
+  .lead-table thead th { display: none; background: none; border: 0; padding: 0 !important; }
+  .lead-table thead th.lead-pick { display: block; }
+  .lead-table thead th.lead-pick::after { content: 'Select all'; margin-inline-start: 8px; font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); vertical-align: middle; }
+  .lead-table tbody tr {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "name  name"
+      "svc   svc"
+      "stage rep"
+      "out   fu"
+      "agent agent";
+    gap: 10px 10px; padding: 14px; margin-bottom: 10px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg);
+  }
+  .lead-table tbody tr.picked { border-color: var(--accent); }
+  .lead-table tbody tr.picked td { background: none; }
+  .lead-table td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; }
+  /* the tick box and the open button sit in the top corners, so the two columns below stay equal */
+  .lead-table td.lead-pick { position: absolute; top: 16px; left: 14px; width: auto; }
+  .lead-table td.lc-name { grid-area: name; font-size: 15px; padding-inline: 30px 116px !important; min-height: 32px; }
+  .lead-table td.lc-name .small { font-size: 12.5px; }
+  .lead-table td.lc-open { position: absolute; top: 12px; right: 14px; }
+  .lead-table td.lc-svc { grid-area: svc; padding-inline-start: 30px !important; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); }
+  .lead-table td.lc-svc .prio-pill { margin-top: 0; }
+  .lead-table td.lc-stage { grid-area: stage; }
+  .lead-table td.lc-rep { grid-area: rep; display: flex; align-items: center; }
+  .lead-table td.lc-stage .stage-select, .lead-table td.lc-rep .assign-select { width: 100%; min-width: 0; height: 38px; font-size: 14px; }
+  .lead-table td.lc-out { grid-area: out; }
+  .lead-table td.lc-out .outreach a, .lead-table td.lc-out .outreach span, .lead-table td.lc-out .outreach button { width: 38px; height: 38px; }
+  .lead-table td.lc-fu { grid-area: fu; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; }
+  .lead-table td.lc-agent { grid-area: agent; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding-top: 10px !important; border-top: 1px dashed var(--line) !important; font-size: 12.5px; color: var(--ink-2); }
+  .lead-table td.lc-agent > div { white-space: normal !important; }
+  .lead-table td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .lead-table td.lc-agent::before { margin-inline-end: 2px; }
+}
+
+/* Unassigned button was hard to read in dark mode (all sizes) */
+html[data-theme="dark"] .lead-controls #unassigned-count { color: #FCD34D; background: rgba(245, 158, 11, .12); border-color: rgba(252, 211, 77, .45); }
+html[data-theme="dark"] .lead-controls #unassigned-count:hover { background: rgba(245, 158, 11, .2); }
