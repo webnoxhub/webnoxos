@@ -72,7 +72,17 @@
   /* All filters in three short rows: stage chips, search, then whose leads + Filters + Team */
   .lead-controls { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-bottom: 12px; }
   .lead-controls > .toolbar, .lead-controls > #lead-filters { display: contents; }
-  .lead-controls #lead-filters .seg { grid-column: 1 / -1; grid-row: 1; flex-wrap: nowrap; }
+  /* Stage chips: one row that swipes sideways inside the page width, never wider than the screen */
+  .lead-controls #lead-filters .seg {
+    grid-column: 1 / -1; grid-row: 1; flex-wrap: nowrap;
+    min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .lead-controls #lead-filters .seg::-webkit-scrollbar { display: none; }
+  .lead-controls #lead-filters .seg button { flex: none; white-space: nowrap; }
+  .lead-controls #lead-filters .seg button:last-child { margin-inline-end: 20px; }
   .lead-controls .search { grid-column: 1 / -1; grid-row: 2; }
   .lead-controls #scope { grid-column: 1; grid-row: 3; width: 100% !important; min-width: 0; }
   .lead-controls #more-filter { grid-column: 2; grid-row: 3; position: static !important; }
